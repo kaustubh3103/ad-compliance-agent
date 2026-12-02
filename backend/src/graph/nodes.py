@@ -68,55 +68,77 @@ def format_rules(docs) -> str:
     return "\n\n".join(blocks)
 
 
-# --- NODE 1: THE INDEXER ---
-def index_video_node(state: VideoAuditState) -> Dict[str, Any]:
-    """
-    Downloads YouTube video, uploads to Azure VI, and extracts insights.
-    """
-    video_url = state.get("video_url")
-    video_id_input = state.get("video_id", "vid_demo")
+def segments_to_lines(segments: List[dict]) -> List[str]:
+    """[{"time": "00:45", "text": "hi"}] -> ["[00:45] hi"] (same format extract_data produces)."""
+    return [f"[{s['time']}] {s['text']}" for s in segments]
 
-    logger.info(f"--- [Node: Indexer] Processing: {video_url} ---")
+
+# --- NODE 1: UPLOAD (YouTube -> Video Indexer) ---
+# Split from extraction so that, with a checkpointer (Part B), a run that crashes while
+# waiting on Azure resumes at extract_insights and never downloads/uploads again.
+def upload_video_node(state: VideoAuditState) -> Dict[str, Any]:
+    """Downloads the YouTube video and uploads it to Azure Video Indexer."""
+    # Already uploaded (e.g. resumed run) -> nothing to do.
+    if state.get("azure_video_id"):
+        logger.info("--- [Node: Upload] Skipped, video already uploaded ---")
+        return {}
+
+    video_url = state.get("video_url") or ""
+    video_id_input = state.get("video_id", "vid_demo")
+    logger.info(f"--- [Node: Upload] Processing: {video_url} ---")
 
     # Unique name per video, so two audits running at once don't overwrite each other's file.
     local_filename = f"temp_{video_id_input}.mp4"
 
     try:
+        if "youtube.com" not in video_url and "youtu.be" not in video_url:
+            raise ValueError(f"Not a YouTube URL: '{video_url}'")
+
         vi_service = VideoIndexerService()
 
-        # 1. DOWNLOAD (+ title/description/tags from YouTube)
-        if "youtube.com" in video_url or "youtu.be" in video_url:
-            local_path, video_info = vi_service.download_youtube_video(video_url, output_path=local_filename)
-        else:
-            raise Exception("Please provide a valid YouTube URL for this test.")
+        # 1. DOWNLOAD (+ title/description/channel from YouTube)
+        local_path, video_info = vi_service.download_youtube_video(video_url, output_path=local_filename)
 
         # 2. UPLOAD
         azure_video_id = vi_service.upload_video(local_path, video_name=video_id_input)
         logger.info(f"Upload Success. Azure ID: {azure_video_id}")
 
-        # 3. WAIT
-        raw_insights = vi_service.wait_for_processing(azure_video_id)
-
-        # 4. EXTRACT (transcript/OCR with timestamps)
-        clean_data = vi_service.extract_data(raw_insights)
-        clean_data["video_info"] = video_info
-
-        logger.info("--- [Node: Indexer] Extraction Complete ---")
-        return clean_data
+        return {"azure_video_id": azure_video_id, "video_info": video_info}
 
     except Exception as e:
-        logger.error(f"Video Indexer Failed: {e}")
-        return {
-            "errors": [str(e)],
-            "final_status": "FAIL",
-            "transcript": "",
-            "ocr_text": []
-        }
+        logger.error(f"Upload Failed: {e}")
+        # ERROR (not FAIL): the system failed; the video itself was not judged.
+        return {"errors": [f"upload_video: {e}"], "final_status": "ERROR"}
 
     finally:
         # Runs on success AND on error, so failed runs don't leave videos on disk.
         if os.path.exists(local_filename):
             os.remove(local_filename)
+
+
+# --- NODE 2: EXTRACT INSIGHTS (wait for Azure, then parse) ---
+def extract_insights_node(state: VideoAuditState) -> Dict[str, Any]:
+    """Waits for Video Indexer to finish and extracts timestamped transcript + OCR."""
+    azure_video_id = state["azure_video_id"]
+    logger.info(f"--- [Node: Extract] Waiting for Azure video {azure_video_id} ---")
+
+    try:
+        vi_service = VideoIndexerService()
+        raw_insights = vi_service.wait_for_processing(azure_video_id)
+        clean_data = vi_service.extract_data(raw_insights)
+
+        # No speech -> nothing for the auditor to check; report it as an error so the
+        # router only has to look at "errors".
+        if not clean_data["transcript"]:
+            clean_data["errors"] = ["extract_insights: no speech transcript found in the video"]
+            clean_data["final_status"] = "ERROR"
+
+        logger.info("--- [Node: Extract] Extraction Complete ---")
+        return clean_data
+
+    except Exception as e:
+        logger.error(f"Extraction Failed: {e}")
+        return {"errors": [f"extract_insights: {e}"], "final_status": "ERROR"}
 
 
 # --- NODE 2: THE COMPLIANCE AUDITOR ---
@@ -126,7 +148,10 @@ def audit_content_node(state: VideoAuditState) -> Dict[str, Any]:
     """
     logger.info("--- [Node: Auditor] querying Knowledge Base & LLM ---")
 
-    transcript = state.get("transcript", "")
+    # Tests/evals may pass only segments (route_start skips the video nodes),
+    # so build the "[mm:ss] text" lines from them when the strings are missing.
+    transcript = state.get("transcript") or "\n".join(segments_to_lines(state.get("transcript_segments", [])))
+    ocr_text = state.get("ocr_text") or segments_to_lines(state.get("ocr_segments", []))
 
     if not transcript:
         logger.warning("No transcript available. Skipping Audit.")
@@ -137,7 +162,6 @@ def audit_content_node(state: VideoAuditState) -> Dict[str, Any]:
         }
 
     # RAG Retrieval (improved in Phase 4)
-    ocr_text = state.get("ocr_text", [])
     query_text = f"{transcript} {' '.join(ocr_text)}"
     docs = vector_store.similarity_search(query_text, k=3)
 

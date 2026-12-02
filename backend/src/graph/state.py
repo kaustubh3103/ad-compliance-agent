@@ -33,8 +33,9 @@ class VideoAuditState(TypedDict):
     video_id: str
 
     # --- Ingestion & Extraction Data ---
-    # Populated by the Indexer Node.
+    # Populated by the upload_video and extract_insights nodes.
     local_file_path: Optional[str]
+    azure_video_id: str             # Set after upload; if present, upload is skipped (no re-upload)
     video_metadata: Dict[str, Any]  # e.g., {"duration": 15, "resolution": "1080p"}
     transcript: Optional[str]       # Speech-to-text as "[mm:ss] text" lines
     ocr_text: List[str]             # On-screen text as "[mm:ss] text" strings
