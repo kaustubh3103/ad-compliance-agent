@@ -5,12 +5,14 @@ This module defines the graph that orchestrates the video compliance audit.
 It connects the nodes (functional units) using the StateGraph primitive from LangGraph.
 
 Architecture:
-    START --route_start--> upload_video --[errors?]--> extract_insights --[errors?]--> auditor --> END
-              |                  | yes                        | yes
-              |                  v                            v
-              |                 END (ERROR)                  END (ERROR)
-              |
-              +-- transcript_segments already given (tests/evals) --> auditor
+    START --route_start--> upload_video --[errors?]--> extract_insights --[errors?]--> quick_check
+              |                  | yes                        | yes                       |
+              |                  v                            v              route_after_quick_check
+              |                 END (ERROR)                  END (ERROR)        |               |
+              |                                                             decided       escalated
+              +-- transcript_segments given (tests/evals) --> quick_check      |               |
+                                                                              END     investigator
+                                                                                      (Phase 5; END for now)
 
 Persistence: a SQLite checkpointer saves the state after every node (per thread_id),
 so a crashed run can be resumed from the last finished node.
@@ -30,7 +32,7 @@ from backend.src.graph.state import VideoAuditState
 from backend.src.graph.nodes import (
     upload_video_node,
     extract_insights_node,
-    audit_content_node,
+    quick_check_node,
     is_transient_error,
 )
 
@@ -47,7 +49,7 @@ retry_policy = RetryPolicy(max_attempts=3, retry_on=is_transient_error)
 def route_start(state: VideoAuditState) -> str:
     """Tests/evals pass a ready transcript -> skip the slow video steps."""
     if state.get("transcript_segments"):
-        return "auditor"
+        return "quick_check"
     return "upload_video"
 
 
@@ -62,7 +64,14 @@ def route_after_extract(state: VideoAuditState) -> str:
     """Stop if extraction failed or the video had no transcript (the node records it as an error)."""
     if state.get("errors"):
         return END
-    return "auditor"
+    return "quick_check"
+
+
+def route_after_quick_check(state: VideoAuditState) -> str:
+    """The quick check node already decided (and saved) whether to escalate; just follow it."""
+    if state.get("quick_check", {}).get("escalated"):
+        return "investigator"
+    return END
 
 
 def create_graph():
@@ -78,17 +87,19 @@ def create_graph():
     # 2. Add Nodes (The Workers)
     workflow.add_node("upload_video", upload_video_node, retry_policy=retry_policy)
     workflow.add_node("extract_insights", extract_insights_node, retry_policy=retry_policy)
-    workflow.add_node("auditor", audit_content_node, retry_policy=retry_policy)
+    workflow.add_node("quick_check", quick_check_node, retry_policy=retry_policy)
 
     # 3. Define Edges (The Logic Flow)
     # The dict maps each router return value to a node, so the graph diagram shows every branch.
     workflow.add_conditional_edges(START, route_start,
-                                   {"upload_video": "upload_video", "auditor": "auditor"})
+                                   {"upload_video": "upload_video", "quick_check": "quick_check"})
     workflow.add_conditional_edges("upload_video", route_after_upload,
                                    {"extract_insights": "extract_insights", END: END})
     workflow.add_conditional_edges("extract_insights", route_after_extract,
-                                   {"auditor": "auditor", END: END})
-    workflow.add_edge("auditor", END)
+                                   {"quick_check": "quick_check", END: END})
+    # Phase 5: replace the END in "investigator": END with the investigator node.
+    workflow.add_conditional_edges("quick_check", route_after_quick_check,
+                                   {"investigator": END, END: END})
 
     # 4. Compile the Graph with a checkpointer
     # check_same_thread=False: LangGraph may use the connection from a different thread.

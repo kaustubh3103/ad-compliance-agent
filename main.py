@@ -61,6 +61,15 @@ def print_report(state: dict, thread_id: str):
     print(f"Thread ID:   {thread_id}")
     print(f"Video ID:    {state.get('video_id')}")
     print(f"Status:      {state.get('final_status')}")
+    print(f"Decided by:  {state.get('decided_by') or '(not decided yet)'}")
+
+    # Show the cascade routing: why the quick check escalated (or not).
+    quick = state.get("quick_check")
+    if quick:
+        print(f"Quick check: {quick.get('verdict')} (confidence {quick.get('confidence')}), "
+              f"escalated: {quick.get('escalated')}")
+        for reason in quick.get("escalation_reasons", []):
+            print(f"    reason: {reason}")
 
     # ERROR = the system failed, so show WHY instead of an empty report.
     if state.get("final_status") == "ERROR":

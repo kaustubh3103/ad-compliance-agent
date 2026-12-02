@@ -23,6 +23,14 @@ class AuditResult(BaseModel):
     summary: str = Field(description="2-4 sentence summary")
 
 
+class QuickCheckResult(BaseModel):
+    """Level 1 of the cascade: one cheap LLM call that may say UNSURE."""
+    verdict: Literal["PASS", "FAIL", "UNSURE"]
+    confidence: float = Field(ge=0, le=1, description="How sure you are about the verdict (0-1)")
+    issues: List[ComplianceIssue]
+    reason: str = Field(description="Why this verdict; what looks suspicious")
+
+
 # 2. Global graph state (TypedDict)
 class VideoAuditState(TypedDict):
     """
@@ -49,6 +57,13 @@ class VideoAuditState(TypedDict):
     # Stored as plain dicts (ComplianceIssue.model_dump()) so the state stays
     # JSON-serialisable for checkpointing later. No reducer: only the auditor writes it.
     compliance_results: List[dict]
+
+    # --- Cascade control ---
+    # mode (input, default "cascade"): "single" = quick check only, "agent" = always investigate.
+    # Used by evals to compare the three designs.
+    mode: Literal["cascade", "single", "agent"]
+    quick_check: Dict[str, Any]     # QuickCheckResult.model_dump() + "escalation_reasons" + "escalated"
+    decided_by: Literal["quick_check", "investigator", "human"]
 
     # --- Final Deliverables ---
     final_status: Literal["PASS", "FAIL", "ERROR", "NEEDS_REVIEW"]

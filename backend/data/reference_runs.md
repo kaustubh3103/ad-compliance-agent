@@ -49,6 +49,22 @@ Real pipeline runs kept as reference cases. Each will become an evaluation case 
   Phase 4/5), and "high SPF protection" is a product claim that the current rules barely cover
   (only FTC guide p6 mentions claims needing proof).
 
+### Unstable verdict across runs (Phase 3 code, temperature 0)
+The same video flipped between **PASS** (2 runs) and **FAIL / CRITICAL** (thread `vid_57785905`,
+2026-12-02, readable with `backend/scripts/check_state.py vid_57785905`).
+
+FAIL run output (`FTC_DISCLOSURE`, CRITICAL, confidence **1.0**, timestamp `00:00-00:30`):
+- **evidence:** "Transcript and OCR show promotion of Neutrogena Ultra Sheer Sunscreen but no
+  disclosure such as 'ad', 'sponsored', or 'NeutrogenaPartner'." → this is the model's own
+  **description, not a quote** from the transcript/OCR.
+- **rule_quote:** "... Terms like 'advertisement,' 'ad,' and 'sponsored' or brand-specific tags like
+  'AcmePartner' **are required** for disclosure." → **distorted**: the PDF (p5) says such terms
+  "are often enough"; it never says "required".
+- The video was posted by the **Neutrogena** channel (official ad), which the auditor could not see.
+
+Lessons for Phase 4+: self-reported confidence (1.0) is not reliable; check in Python that
+`evidence` really appears in the transcript/OCR/description; give the model channel/uploader.
+
 ### Use in Phase 7 (Neutrogena)
 - `expected_violation`: false (official brand ad), but mark as `ambiguous: true`.
 - Check that the summary is consistent with the verdict (no "disclosure missing" + PASS).

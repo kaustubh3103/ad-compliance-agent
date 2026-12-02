@@ -20,5 +20,11 @@ result = app.invoke({
 
 print("Status:", result["final_status"])
 print("Errors:", result["errors"])
+print("Decided by:", result.get("decided_by"))
+
+quick = result.get("quick_check", {})
+print(f"Quick check: {quick.get('verdict')} (confidence {quick.get('confidence')}), escalated: {quick.get('escalated')}")
+for reason in quick.get("escalation_reasons", []):
+    print("  reason:", reason)
 for issue in result["compliance_results"]:
     print(issue)
