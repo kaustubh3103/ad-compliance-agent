@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 from langchain_openai import AzureChatOpenAI, AzureOpenAIEmbeddings
 from langchain_community.vectorstores import AzureSearch
 from langchain_core.messages import SystemMessage, HumanMessage
+from langgraph.types import interrupt
 
 # Import the State schema and LLM output models.
 from backend.src.graph.state import VideoAuditState, ComplianceIssue, QuickCheckResult, AuditResult
@@ -76,6 +77,11 @@ llm_with_tools = llm.bind_tools(tools)
 # Final report writer: turns the investigation conversation into a validated AuditResult.
 report_llm = llm.with_structured_output(AuditResult, method="function_calling", strict=True)
 
+# Human review thresholds (Level 3). Read from .env so a test can force a review,
+# e.g. REVIEW_CONFIDENCE=1.01 makes every issue "uncertain".
+REVIEW_CONFIDENCE = float(os.getenv("REVIEW_CONFIDENCE", "0.7"))
+REVIEW_CRITICAL_CONFIDENCE = float(os.getenv("REVIEW_CRITICAL_CONFIDENCE", "0.85"))
+
 # Words that suggest a brand deal. Simple substring checks: a false match only means
 # "look closer" (escalate), never a missed violation.
 SPONSOR_SIGNALS = ["code", "% off", "link in bio", "sent me", "free"]
@@ -103,6 +109,14 @@ def decide_status(issues: List[ComplianceIssue]) -> str:
     if any(issue.severity == "CRITICAL" for issue in issues):
         return "FAIL"
     return "PASS"
+
+
+def is_uncertain(issue: dict) -> bool:
+    """An issue a human should confirm: low confidence, or a CRITICAL one that is not very sure."""
+    confidence = issue.get("confidence", 0)
+    return confidence < REVIEW_CONFIDENCE or (
+        issue.get("severity") == "CRITICAL" and confidence < REVIEW_CRITICAL_CONFIDENCE
+    )
 
 
 def normalize(text: str) -> str:
@@ -419,9 +433,18 @@ def write_report_node(state: VideoAuditState) -> Dict[str, Any]:
         result: AuditResult = report_llm.invoke(
             state["messages"] + [HumanMessage(content=REPORT_PROMPT)]
         )
+        issues = [issue.model_dump() for issue in result.issues]
+
+        # Uncertain findings go to a human (unless this is an eval run). NEEDS_REVIEW makes a
+        # paused audit visibly unfinished; human_review_node sets the real status afterwards.
+        if not state.get("eval_mode") and any(is_uncertain(i) for i in issues):
+            status = "NEEDS_REVIEW"
+        else:
+            status = decide_status(result.issues)
+
         return {
-            "compliance_results": [issue.model_dump() for issue in result.issues],
-            "final_status": decide_status(result.issues),
+            "compliance_results": issues,
+            "final_status": status,
             "final_report": result.summary,
             "decided_by": "investigator",
         }
@@ -430,3 +453,33 @@ def write_report_node(state: VideoAuditState) -> Dict[str, Any]:
             raise  # temporary problem -> let RetryPolicy run this node again
         logger.error(f"System Error in Write Report Node: {e}")
         return {"errors": [f"write_report: {e}"], "final_status": "ERROR"}
+
+
+# --- NODE 7: HUMAN REVIEW (Level 3, only for uncertain findings) ---
+def human_review_node(state: VideoAuditState) -> Dict[str, Any]:
+    """
+    Pauses the graph and asks a human to approve or reject the uncertain issues.
+
+    interrupt(payload) saves the state and stops the run, returning the payload to the caller.
+    When the caller resumes with Command(resume=value), LangGraph runs this node AGAIN from the
+    top and interrupt() now returns value. So nothing before interrupt() may have side effects.
+    """
+    issues = state.get("compliance_results", [])
+    uncertain = [{"index": n, **issue} for n, issue in enumerate(issues) if is_uncertain(issue)]
+
+    # The human answers with the list of approved indexes, e.g. [0, 2].
+    approved = interrupt({"uncertain_issues": uncertain})
+
+    logger.info(f"--- [Node: Human Review] approved indexes: {approved} ---")
+    uncertain_indexes = {u["index"] for u in uncertain}
+    # Keep confident issues automatically; keep uncertain ones only if approved.
+    kept = [issue for n, issue in enumerate(issues) if n not in uncertain_indexes or n in approved]
+    rejected = len(issues) - len(kept)
+
+    return {
+        "compliance_results": kept,
+        "final_status": decide_status([ComplianceIssue(**issue) for issue in kept]),
+        "final_report": f"{state.get('final_report', '')}\n\n[Human review: {len(uncertain) - rejected} "
+                        f"uncertain issue(s) approved, {rejected} rejected.]",
+        "decided_by": "human",
+    }

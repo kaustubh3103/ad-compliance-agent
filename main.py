@@ -20,6 +20,7 @@ load_dotenv(override=True)
 
 # Import the compiled graph (with checkpointer). nodes.py also quiets the azure/httpx loggers.
 from backend.src.graph.workflow import app
+from langgraph.types import Command
 
 logging.basicConfig(
     level=logging.INFO,
@@ -47,12 +48,43 @@ def make_config(thread_id: str, video_url: str) -> dict:
 
 
 def run_graph(inputs, config):
-    """Streams the graph and prints each node as it finishes. inputs=None means 'resume'."""
+    """
+    Streams the graph and prints each node as it finishes.
+    inputs=None means 'resume'; inputs=Command(resume=...) answers a human review.
+    Returns the interrupt payload if the graph paused for human review, else None.
+    """
     # stream_mode="updates" yields {node_name: what_that_node_returned} after every node.
     for update in app.stream(inputs, config, stream_mode="updates"):
         for node_name, changes in update.items():
+            # A paused graph (interrupt) shows up as a special "__interrupt__" update.
+            if node_name == "__interrupt__":
+                return changes[0].value
             changed = list((changes or {}).keys()) or ["(skipped, nothing changed)"]
             print(f"  ✓ {node_name:<17} -> {', '.join(changed)}")
+    return None
+
+
+def ask_human(payload: dict) -> list:
+    """Shows each uncertain issue and asks approve/reject. Returns the approved indexes."""
+    print("\n=== HUMAN REVIEW NEEDED ===")
+    approved = []
+    for issue in payload["uncertain_issues"]:
+        print(f"\n#{issue['index']} [{issue['severity']}] {issue['category']}  (confidence {issue['confidence']})")
+        print(f"    {issue['description']}")
+        print(f"    Evidence: \"{issue['evidence']}\" (at {issue.get('timestamp') or 'unknown time'})")
+        print(f"    Rule:     {issue['rule_source']} - \"{issue['rule_quote']}\"")
+        if input("    Approve this issue? [y/n]: ").strip().lower().startswith("y"):
+            approved.append(issue["index"])
+    return approved
+
+
+def run_until_done(inputs, config):
+    """Runs the graph; each time it pauses for review, asks the human and resumes the same thread."""
+    pending_review = run_graph(inputs, config)
+    while pending_review:
+        approved = ask_human(pending_review)
+        # Command(resume=...) continues the paused thread; interrupt() returns this value.
+        pending_review = run_graph(Command(resume=approved), config)
 
 
 def print_report(state: dict, thread_id: str):
@@ -102,7 +134,7 @@ def start_new_audit():
     print(f"If it stops, continue with:  uv run python main.py --resume {thread_id}\n")
 
     inputs = {"video_url": VIDEO_URL, "video_id": video_id, "compliance_results": [], "errors": []}
-    run_graph(inputs, config)
+    run_until_done(inputs, config)
     print_report(app.get_state(config).values, thread_id)
 
 
@@ -122,7 +154,9 @@ def resume_audit(thread_id: str):
 
     print(f"\n--- RESUMING AUDIT  (thread_id: {thread_id}) from: {snapshot.next} ---\n")
     config = make_config(thread_id, snapshot.values.get("video_url", ""))
-    run_graph(None, config)  # None = no new input, continue from the checkpoint
+    # None = no new input, continue from the checkpoint. If the thread is waiting at
+    # human_review, the node runs again, pauses again, and we ask for the review.
+    run_until_done(None, config)
     print_report(app.get_state(config).values, thread_id)
 
 

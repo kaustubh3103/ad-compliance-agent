@@ -17,7 +17,9 @@ Architecture:
                                                                       |                       |
                                                                       +------results--------->+
                                                                                               | no tool calls
-                                                                                         write_report --> END
+                                                                                         write_report
+                                                                     uncertain issues? |          | no
+                                                         human_review (interrupt) --> END        END
 
 Persistence: a SQLite checkpointer saves the state after every node (per thread_id),
 so a crashed run can be resumed from the last finished node.
@@ -42,6 +44,7 @@ from backend.src.graph.nodes import (
     start_investigation_node,
     investigator_node,
     write_report_node,
+    human_review_node,
     is_transient_error,
 )
 from backend.src.graph.tools import tools
@@ -84,6 +87,13 @@ def route_after_quick_check(state: VideoAuditState) -> str:
     return END
 
 
+def route_after_report(state: VideoAuditState) -> str:
+    """write_report already decided: NEEDS_REVIEW means a human must confirm uncertain issues."""
+    if state.get("final_status") == "NEEDS_REVIEW":
+        return "human_review"
+    return END
+
+
 def create_graph():
     """
     Constructs and compiles the LangGraph workflow.
@@ -104,6 +114,7 @@ def create_graph():
     # as ToolMessages (it also fills the InjectedState parameters).
     workflow.add_node("tools", ToolNode(tools))
     workflow.add_node("write_report", write_report_node, retry_policy=retry_policy)
+    workflow.add_node("human_review", human_review_node)
 
     # 3. Define Edges (The Logic Flow)
     # The dict maps each router return value to a node, so the graph diagram shows every branch.
@@ -123,7 +134,9 @@ def create_graph():
     workflow.add_conditional_edges("investigator", tools_condition,
                                    {"tools": "tools", END: "write_report"})
     workflow.add_edge("tools", "investigator")
-    workflow.add_edge("write_report", END)
+    workflow.add_conditional_edges("write_report", route_after_report,
+                                   {"human_review": "human_review", END: END})
+    workflow.add_edge("human_review", END)
 
     # 4. Compile the Graph with a checkpointer
     # check_same_thread=False: LangGraph may use the connection from a different thread.

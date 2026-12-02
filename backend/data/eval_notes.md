@@ -38,5 +38,11 @@ Model: `gpt-4.1-mini` (quick check and investigator). Run date: 2026-12-03.
    ungrounded by design: evidence must be word-for-word video text (the timestamp has its own field).
 4. **Run-to-run variation.** Results change between runs even at temperature 0 (see the table and
    the GlowCo case in `reference_runs.md`). Numbers from a single run should not be reported alone.
-5. **Small, self-written test set.** 16 clear cases written by the same people who wrote the
+5. **Summary text after human review.** When a reviewer rejects issues, the `final_report`
+   summary (written before the review) can still mention them. The issue list is correct, and the
+   appended "[Human review: N approved, M rejected]" note explains the decision.
+6. **Quick check evidence check is strict.** It needs the evidence as one unbroken piece of video
+   text, so a real quote the model stitched across segments/lines is flagged as "evidence not
+   found" and escalated unnecessarily. This costs an extra investigation, never a missed violation.
+7. **Small, self-written test set.** 16 clear cases written by the same people who wrote the
    prompts; borderline cases are deliberately excluded. Real videos will be harder.

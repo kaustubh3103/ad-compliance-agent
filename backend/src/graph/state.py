@@ -63,6 +63,7 @@ class VideoAuditState(TypedDict):
     # mode (input, default "cascade"): "single" = quick check only, "agent" = always investigate.
     # Used by evals to compare the three designs.
     mode: Literal["cascade", "single", "agent"]
+    eval_mode: bool                 # input: True = never pause for human review (evals/tests)
     quick_check: Dict[str, Any]     # QuickCheckResult.model_dump() + "escalation_reasons" + "escalated"
     decided_by: Literal["quick_check", "investigator", "human"]
 

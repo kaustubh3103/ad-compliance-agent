@@ -75,6 +75,7 @@ def run_case(case: dict) -> dict:
         "ocr_segments": case["ocr_segments"],
         "video_info": case["video_info"],
         "video_metadata": case.get("video_metadata", {}),
+        "eval_mode": True,  # never pause for human review during evals
     }
 
     start = time.perf_counter()
