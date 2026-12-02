@@ -1,0 +1,18 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.venv/
+
+# Secrets (API keys) - never commit
+.env
+
+# Downloaded videos and LangGraph checkpoint database
+*.mp4
+checkpoints.db
