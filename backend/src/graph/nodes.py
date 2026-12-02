@@ -4,7 +4,7 @@ from typing import Dict, Any, List
 
 # Quiet noisy library loggers FIRST: the Azure clients below are created at import time and
 # would print HTTP logs immediately. Doing it here makes every script that imports the graph quiet.
-for noisy_logger in ("azure", "httpx", "httpx2"):
+for noisy_logger in ("azure", "httpx", "httpx2", "ddgs", "primp"):
     logging.getLogger(noisy_logger).setLevel(logging.WARNING)
 
 import openai
@@ -16,7 +16,10 @@ from langchain_community.vectorstores import AzureSearch
 from langchain_core.messages import SystemMessage, HumanMessage
 
 # Import the State schema and LLM output models.
-from backend.src.graph.state import VideoAuditState, ComplianceIssue, QuickCheckResult
+from backend.src.graph.state import VideoAuditState, ComplianceIssue, QuickCheckResult, AuditResult
+
+# The investigator agent's tools
+from backend.src.graph.tools import tools
 
 # Import the Service
 from backend.src.services.video_indexer import VideoIndexerService
@@ -66,6 +69,12 @@ fast_llm = llm if not fast_deployment else AzureChatOpenAI(
 # strict=True: OpenAI forces the reply to match the schema exactly; without it the model
 # sometimes skipped the per-issue "confidence" and Pydantic rejected the whole answer.
 quick_check_llm = fast_llm.with_structured_output(QuickCheckResult, method="function_calling", strict=True)
+
+# Investigator agent: the main LLM with the 6 tools attached (it may now answer with tool calls).
+llm_with_tools = llm.bind_tools(tools)
+
+# Final report writer: turns the investigation conversation into a validated AuditResult.
+report_llm = llm.with_structured_output(AuditResult, method="function_calling", strict=True)
 
 # Words that suggest a brand deal. Simple substring checks: a false match only means
 # "look closer" (escalate), never a missed violation.
@@ -333,3 +342,91 @@ ON-SCREEN TEXT (OCR): {ocr_text}
             "errors": [str(e)],
             "final_status": "ERROR"
         }
+
+
+# --- NODE 4: START INVESTIGATION (Level 2 of the cascade) ---
+INVESTIGATOR_PROMPT = """You are a Senior Brand Compliance Investigator. A quick first check was
+not sure about this video, so you investigate it carefully with your tools.
+
+RULES:
+1. Call search_rules before reporting any violation. Never invent or reword rules.
+2. Every issue needs evidence: an exact quote from the video with its mm:ss timestamp,
+   and a rule citation (source file + page) from search_rules.
+3. Check disclosures with find_first_mention (e.g. '#ad', 'sponsored', 'free', 'code',
+   'partner') and get_video_metadata (who posted it; is there a disclosure in the description?).
+   If the channel is the brand itself, it is the advertiser's own ad, not an influencer post.
+4. A clear disclosure such as "X sent me this for free" or "thanks to X for the free product"
+   can be enough (FTC guide). Judge what the rules actually say, not stricter versions of them.
+5. Use web_search only for specific factual product claims; mark those "needs substantiation".
+6. Use only the tools you need. Stop when every suspicious point has been checked, then
+   reply with a short plain-text summary of your findings (no tool call).
+"""
+
+
+def start_investigation_node(state: VideoAuditState) -> Dict[str, Any]:
+    """Writes the agent's first message: what the video is and why the quick check escalated."""
+    logger.info("--- [Node: Start Investigation] ---")
+    quick = state.get("quick_check", {})
+    info = state.get("video_info", {})
+    duration = state.get("video_metadata", {}).get("duration")
+
+    issue_lines = [
+        f"- [{i['severity']}] {i['category']} at {i.get('timestamp') or '?'}: \"{i['evidence']}\""
+        for i in quick.get("issues", [])
+    ] or ["- (none)"]
+    reason_lines = [f"- {r}" for r in quick.get("escalation_reasons", [])] or ["- (forced by mode)"]
+    reasons_text = "\n".join(reason_lines)
+    issues_text = "\n".join(issue_lines)
+
+    # Blank lines between sections so they never run into each other (also in LangSmith).
+    message = f"""Audit this video.
+Title: {info.get('title') or '(unknown)'}
+Channel: {info.get('channel') or info.get('uploader') or '(unknown)'}
+Duration: {f'{duration} seconds' if duration else '(unknown)'}
+
+The quick check said {quick.get('verdict')} (confidence {quick.get('confidence')}).
+Its reason: {quick.get('reason')}
+
+It was escalated because:
+{reasons_text}
+
+Possible issues it found (verify them, do not trust them):
+{issues_text}
+"""
+    return {"messages": [HumanMessage(content=message)]}
+
+
+# --- NODE 5: INVESTIGATOR (the agent; loops with the ToolNode) ---
+def investigator_node(state: VideoAuditState) -> Dict[str, Any]:
+    """Same shape as a tool-calling chatbot node: system prompt + conversation -> LLM with tools."""
+    messages = [SystemMessage(content=INVESTIGATOR_PROMPT)] + state["messages"]
+    response = llm_with_tools.invoke(messages)
+    # If response has tool_calls, tools_condition routes to the ToolNode; otherwise to write_report.
+    return {"messages": [response]}
+
+
+# --- NODE 6: WRITE REPORT ---
+REPORT_PROMPT = """Turn the investigation above into the final compliance report.
+Include only issues the investigation actually confirmed with a quoted piece of video evidence
+and a rule found with search_rules (source file + page). If nothing was confirmed, return an
+empty issues list. Copy evidence and rule quotes word for word."""
+
+
+def write_report_node(state: VideoAuditState) -> Dict[str, Any]:
+    """Structured AuditResult from the conversation; PASS/FAIL decided in Python."""
+    logger.info("--- [Node: Write Report] ---")
+    try:
+        result: AuditResult = report_llm.invoke(
+            state["messages"] + [HumanMessage(content=REPORT_PROMPT)]
+        )
+        return {
+            "compliance_results": [issue.model_dump() for issue in result.issues],
+            "final_status": decide_status(result.issues),
+            "final_report": result.summary,
+            "decided_by": "investigator",
+        }
+    except Exception as e:
+        if is_transient_error(e):
+            raise  # temporary problem -> let RetryPolicy run this node again
+        logger.error(f"System Error in Write Report Node: {e}")
+        return {"errors": [f"write_report: {e}"], "final_status": "ERROR"}

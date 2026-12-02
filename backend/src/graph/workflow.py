@@ -11,8 +11,13 @@ Architecture:
               |                 END (ERROR)                  END (ERROR)        |               |
               |                                                             decided       escalated
               +-- transcript_segments given (tests/evals) --> quick_check      |               |
-                                                                              END     investigator
-                                                                                      (Phase 5; END for now)
+                                                                              END   start_investigation
+                                                                                              |
+                                                                    tools  <--tool calls--  investigator
+                                                                      |                       |
+                                                                      +------results--------->+
+                                                                                              | no tool calls
+                                                                                         write_report --> END
 
 Persistence: a SQLite checkpointer saves the state after every node (per thread_id),
 so a crashed run can be resumed from the last finished node.
@@ -24,6 +29,7 @@ import sqlite3
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import RetryPolicy
+from langgraph.prebuilt import ToolNode, tools_condition
 
 # Import the State Schema
 from backend.src.graph.state import VideoAuditState
@@ -33,8 +39,12 @@ from backend.src.graph.nodes import (
     upload_video_node,
     extract_insights_node,
     quick_check_node,
+    start_investigation_node,
+    investigator_node,
+    write_report_node,
     is_transient_error,
 )
+from backend.src.graph.tools import tools
 
 # One database file in the project root, whichever folder a script is started from.
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
@@ -88,6 +98,12 @@ def create_graph():
     workflow.add_node("upload_video", upload_video_node, retry_policy=retry_policy)
     workflow.add_node("extract_insights", extract_insights_node, retry_policy=retry_policy)
     workflow.add_node("quick_check", quick_check_node, retry_policy=retry_policy)
+    workflow.add_node("start_investigation", start_investigation_node)
+    workflow.add_node("investigator", investigator_node, retry_policy=retry_policy)
+    # ToolNode runs every tool call in the investigator's last message and adds the results
+    # as ToolMessages (it also fills the InjectedState parameters).
+    workflow.add_node("tools", ToolNode(tools))
+    workflow.add_node("write_report", write_report_node, retry_policy=retry_policy)
 
     # 3. Define Edges (The Logic Flow)
     # The dict maps each router return value to a node, so the graph diagram shows every branch.
@@ -97,9 +113,17 @@ def create_graph():
                                    {"extract_insights": "extract_insights", END: END})
     workflow.add_conditional_edges("extract_insights", route_after_extract,
                                    {"quick_check": "quick_check", END: END})
-    # Phase 5: replace the END in "investigator": END with the investigator node.
     workflow.add_conditional_edges("quick_check", route_after_quick_check,
-                                   {"investigator": END, END: END})
+                                   {"investigator": "start_investigation", END: END})
+    workflow.add_edge("start_investigation", "investigator")
+
+    # The agent loop: tools_condition checks the investigator's last message.
+    # Tool calls -> "tools", which always goes back to the investigator; no tool calls -> report.
+    # recursion_limit (set in the run config) caps how many steps this loop can take.
+    workflow.add_conditional_edges("investigator", tools_condition,
+                                   {"tools": "tools", END: "write_report"})
+    workflow.add_edge("tools", "investigator")
+    workflow.add_edge("write_report", END)
 
     # 4. Compile the Graph with a checkpointer
     # check_same_thread=False: LangGraph may use the connection from a different thread.

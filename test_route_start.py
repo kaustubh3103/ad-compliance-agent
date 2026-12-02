@@ -16,7 +16,12 @@ result = app.invoke({
     "ocr_segments": [
         {"seconds": 5, "time": "00:05", "text": "GlowCo"}
     ],
-}, config={"configurable": {"thread_id": thread_id}})
+}, config={
+    "configurable": {"thread_id": thread_id},
+    "recursion_limit": 25,  # safety cap on the investigator <-> tools loop
+    "run_name": f"test:{thread_id}",
+    "tags": ["brand-guardian", "test"],
+})
 
 print("Status:", result["final_status"])
 print("Errors:", result["errors"])
@@ -26,5 +31,20 @@ quick = result.get("quick_check", {})
 print(f"Quick check: {quick.get('verdict')} (confidence {quick.get('confidence')}), escalated: {quick.get('escalated')}")
 for reason in quick.get("escalation_reasons", []):
     print("  reason:", reason)
+
+print("\nIssues:")
 for issue in result["compliance_results"]:
-    print(issue)
+    print(f"- [{issue['severity']}] {issue['category']} at {issue.get('timestamp')}: {issue['description']}")
+    print(f"    Evidence: \"{issue['evidence']}\" | Rule: {issue['rule_source']}")
+if not result["compliance_results"]:
+    print("(none)")
+
+print("\nSummary:", result.get("final_report"))
+
+# Every tool call the investigator made, in order (AI messages carry .tool_calls).
+print("\nTool calls by the agent:")
+calls = [call for msg in result.get("messages", []) for call in getattr(msg, "tool_calls", []) or []]
+for n, call in enumerate(calls, 1):
+    print(f"  {n}. {call['name']}({call['args']})")
+if not calls:
+    print("  (none - decided by the quick check)")

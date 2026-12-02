@@ -1,6 +1,7 @@
 import operator
 from typing import Annotated, List, Dict, Optional, Any, Literal, TypedDict
 
+from langgraph.graph.message import add_messages
 from pydantic import BaseModel, Field
 
 
@@ -64,6 +65,10 @@ class VideoAuditState(TypedDict):
     mode: Literal["cascade", "single", "agent"]
     quick_check: Dict[str, Any]     # QuickCheckResult.model_dump() + "escalation_reasons" + "escalated"
     decided_by: Literal["quick_check", "investigator", "human"]
+
+    # --- Investigator agent conversation ---
+    # add_messages APPENDS new messages (AI replies, tool results) instead of replacing the list.
+    messages: Annotated[list, add_messages]
 
     # --- Final Deliverables ---
     final_status: Literal["PASS", "FAIL", "ERROR", "NEEDS_REVIEW"]
