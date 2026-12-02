@@ -2,6 +2,14 @@ import os
 import logging
 from typing import Dict, Any, List
 
+# Quiet noisy library loggers FIRST: the Azure clients below are created at import time and
+# would print HTTP logs immediately. Doing it here makes every script that imports the graph quiet.
+for noisy_logger in ("azure", "httpx", "httpx2"):
+    logging.getLogger(noisy_logger).setLevel(logging.WARNING)
+
+import openai
+import requests
+from azure.core.exceptions import ServiceRequestError, ServiceResponseError
 from dotenv import load_dotenv
 from langchain_openai import AzureChatOpenAI, AzureOpenAIEmbeddings
 from langchain_community.vectorstores import AzureSearch
@@ -49,6 +57,22 @@ structured_llm = llm.with_structured_output(AuditResult, method="function_callin
 
 
 # --- HELPERS ---
+def is_transient_error(e: Exception) -> bool:
+    """
+    True for temporary problems that are worth retrying (network down, timeout, rate limit,
+    server error). Used by RetryPolicy in workflow.py; nodes re-raise these instead of
+    turning them into status ERROR, so LangGraph can retry the node.
+    """
+    if isinstance(e, (requests.ConnectionError, requests.Timeout,
+                      openai.APIConnectionError, openai.RateLimitError, openai.InternalServerError,
+                      ServiceRequestError, ServiceResponseError)):
+        return True
+    # Video Indexer HTTP errors: retry only 429 (too many requests) and 5xx (server side).
+    if isinstance(e, requests.HTTPError) and e.response is not None:
+        return e.response.status_code == 429 or e.response.status_code >= 500
+    return False
+
+
 def decide_status(issues: List[ComplianceIssue]) -> str:
     """Final verdict is decided in Python, not by the LLM: any CRITICAL issue -> FAIL."""
     if any(issue.severity == "CRITICAL" for issue in issues):
@@ -106,6 +130,8 @@ def upload_video_node(state: VideoAuditState) -> Dict[str, Any]:
         return {"azure_video_id": azure_video_id, "video_info": video_info}
 
     except Exception as e:
+        if is_transient_error(e):
+            raise  # temporary problem -> let RetryPolicy run this node again
         logger.error(f"Upload Failed: {e}")
         # ERROR (not FAIL): the system failed; the video itself was not judged.
         return {"errors": [f"upload_video: {e}"], "final_status": "ERROR"}
@@ -137,6 +163,8 @@ def extract_insights_node(state: VideoAuditState) -> Dict[str, Any]:
         return clean_data
 
     except Exception as e:
+        if is_transient_error(e):
+            raise  # temporary problem -> let RetryPolicy run this node again
         logger.error(f"Extraction Failed: {e}")
         return {"errors": [f"extract_insights: {e}"], "final_status": "ERROR"}
 
@@ -208,6 +236,8 @@ ON-SCREEN TEXT (OCR): {ocr_text}
         }
 
     except Exception as e:
+        if is_transient_error(e):
+            raise  # temporary problem -> let RetryPolicy run this node again
         logger.error(f"System Error in Auditor Node: {str(e)}")
         return {
             "errors": [str(e)],

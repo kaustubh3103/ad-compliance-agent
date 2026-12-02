@@ -173,7 +173,7 @@ async def audit_video(request: AuditRequest):
     try:
         # ========== INVOKE LANGGRAPH WORKFLOW ==========
         # This is the SAME logic from main.py - just wrapped in an API
-        final_state = compliance_graph.invoke(initial_inputs)
+        final_state = compliance_graph.invoke(initial_inputs, config={"configurable": {"thread_id": session_id}})
         # ↑ Blocking call - waits for entire workflow to complete
         # ↑ Flow: START → Indexer → Auditor → END
         # ↑ Returns: Final state dictionary with all results

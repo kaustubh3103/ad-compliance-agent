@@ -11,9 +11,17 @@ Architecture:
               |                 END (ERROR)                  END (ERROR)
               |
               +-- transcript_segments already given (tests/evals) --> auditor
+
+Persistence: a SQLite checkpointer saves the state after every node (per thread_id),
+so a crashed run can be resumed from the last finished node.
 """
 
+import os
+import sqlite3
+
 from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.types import RetryPolicy
 
 # Import the State Schema
 from backend.src.graph.state import VideoAuditState
@@ -22,8 +30,17 @@ from backend.src.graph.state import VideoAuditState
 from backend.src.graph.nodes import (
     upload_video_node,
     extract_insights_node,
-    audit_content_node
+    audit_content_node,
+    is_transient_error,
 )
+
+# One database file in the project root, whichever folder a script is started from.
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+CHECKPOINT_DB = os.path.join(PROJECT_ROOT, "checkpoints.db")
+
+# Retry a node up to 3 times (waits ~0.5s, 1s, ... between tries) but ONLY for temporary
+# errors; a bad URL or a missing transcript would fail the same way every time.
+retry_policy = RetryPolicy(max_attempts=3, retry_on=is_transient_error)
 
 
 # --- ROUTERS (plain Python: they only read the state and return the next node's name) ---
@@ -59,9 +76,9 @@ def create_graph():
     workflow = StateGraph(VideoAuditState)
 
     # 2. Add Nodes (The Workers)
-    workflow.add_node("upload_video", upload_video_node)
-    workflow.add_node("extract_insights", extract_insights_node)
-    workflow.add_node("auditor", audit_content_node)
+    workflow.add_node("upload_video", upload_video_node, retry_policy=retry_policy)
+    workflow.add_node("extract_insights", extract_insights_node, retry_policy=retry_policy)
+    workflow.add_node("auditor", audit_content_node, retry_policy=retry_policy)
 
     # 3. Define Edges (The Logic Flow)
     # The dict maps each router return value to a node, so the graph diagram shows every branch.
@@ -73,8 +90,10 @@ def create_graph():
                                    {"auditor": "auditor", END: END})
     workflow.add_edge("auditor", END)
 
-    # 4. Compile the Graph
-    app = workflow.compile()
+    # 4. Compile the Graph with a checkpointer
+    # check_same_thread=False: LangGraph may use the connection from a different thread.
+    conn = sqlite3.connect(CHECKPOINT_DB, check_same_thread=False)
+    app = workflow.compile(checkpointer=SqliteSaver(conn))
 
     return app
 

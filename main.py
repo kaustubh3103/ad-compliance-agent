@@ -1,162 +1,134 @@
 """
 Main Execution Entry Point for Brand Guardian AI.
 
-This file is the "control center" that starts and manages the entire 
-compliance audit workflow. Think of it as the master switch that:
-1. Sets up the audit request
-2. Runs the AI workflow
-3. Displays the final compliance report
+Usage:
+    uv run python main.py                       # start a new audit
+    uv run python main.py --resume <thread_id>  # continue a crashed/stopped audit
+
+Every audit runs on its own thread_id. The SQLite checkpointer saves the state after each
+node, so --resume continues from the last finished node (no re-download / re-upload).
 """
 
-# Standard library imports for basic Python functionality
-import uuid      # Generates unique IDs (like session tracking numbers)
-import json      # Handles JSON data formatting (converts Python dicts to readable text)
-import logging   # Records what happens during execution (like a flight recorder)
-from pprint import pprint  # Pretty-prints data structures (unused here, but available)
+import os
+import uuid
+import argparse
+import logging
 
-
-# Load environment variables from .env file
-# This reads API keys, database credentials, etc. without hardcoding them
+# Load environment variables BEFORE importing the graph (it creates the Azure clients at import).
 from dotenv import load_dotenv
-load_dotenv(override=True)  # override=True means .env values take priority over system variables
+load_dotenv(override=True)
 
-# Quiet noisy library loggers BEFORE importing the graph: nodes.py creates the Azure
-# clients at import time, so their HTTP logs would print before these lines run otherwise.
-for noisy_logger in ("azure", "httpx", "httpx2"):
-    logging.getLogger(noisy_logger).setLevel(logging.WARNING)
-
-# Import the main workflow graph (the "brain" of your compliance system)
+# Import the compiled graph (with checkpointer). nodes.py also quiets the azure/httpx loggers.
 from backend.src.graph.workflow import app
 
-# Configure logging - sets up the "flight recorder" for your application
 logging.basicConfig(
-    level=logging.INFO,        # INFO = show important events (DEBUG would show everything)
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'  
-    # Format: timestamp - logger_name - severity - message
-    # Example: "2024-01-15 10:30:45 - brand-guardian - INFO - Starting audit"
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
-logger = logging.getLogger("brand-guardian-runner")  # Creates a named logger for this module
+logger = logging.getLogger("brand-guardian-runner")
+
+VIDEO_URL = "https://youtu.be/dT7S75eYhcQ"
 
 
-def run_cli_simulation():
+def make_config(thread_id: str, video_url: str) -> dict:
     """
-    Simulates a Video Compliance Audit request.
-    
-    This function orchestrates the entire audit process:
-    - Creates a unique session ID
-    - Prepares the video URL and metadata
-    - Runs it through the AI workflow
-    - Displays the compliance results
+    Run config:
+    - thread_id: which saved conversation/state to use in checkpoints.db
+    - recursion_limit: max node steps per run (safety stop against endless loops)
+    - run_name/tags/metadata: make the run easy to find and filter in LangSmith
     """
-    
-    # ========== STEP 1: GENERATE SESSION ID ==========
-    # Creates a unique identifier for this audit session
-    # Example: "ce6c43bb-c71a-4f16-a377-8b493502fee2"
-    session_id = str(uuid.uuid4())  # uuid4() generates random UUID
-    logger.info(f"Starting Audit Session: {session_id}")  # Log to console/file
-
-    # ========== STEP 2: DEFINE INITIAL STATE ==========
-    # This dictionary contains all the input data for the workflow
-    # Think of it as the "intake form" for the compliance audit
-    initial_inputs = {
-        # The YouTube video to audit
-        "video_url": "https://youtu.be/dT7S75eYhcQ",
-        
-        # Shortened video ID for easier tracking (first 8 chars of session ID)
-        # Example: "vid_ce6c43bb"
-        "video_id": f"vid_{session_id[:8]}",
-        
-        # Empty list that will store compliance violations found
-        # Will be populated by the Auditor node
-        "compliance_results": [],
-        
-        # Empty list for any errors during processing
-        # Example: ["Download failed", "Transcript unavailable"]
-        "errors": []
+    return {
+        "configurable": {"thread_id": thread_id},
+        "recursion_limit": 25,
+        "run_name": f"audit:{thread_id}",
+        "tags": ["brand-guardian"],
+        "metadata": {"video_url": video_url, "model": os.getenv("AZURE_OPENAI_CHAT_DEPLOYMENT")},
     }
 
-    # ========== DISPLAY SECTION: INPUT SUMMARY ==========
-    print("\n--- 1.nput Payload: INITIALIZING WORKFLOW ---")
-    # json.dumps() converts Python dict to formatted JSON string
-    # indent=2 makes it readable with 2-space indentation
-    print(f"I {json.dumps(initial_inputs, indent=2)}")
 
-    # ========== STEP 3: EXECUTE GRAPH ==========
-    # This is where the magic happens - runs the entire workflow
-    try:
-        # app.invoke() triggers the LangGraph workflow
-        # It passes through: START → Indexer → Auditor → END
-        # Returns the final state with all results
-        final_state = app.invoke(initial_inputs)
-        
-        # ========== DISPLAY SECTION: EXECUTION COMPLETE ==========
-        print("\n--- 2. WORKFLOW EXECUTION COMPLETE ---")
-        
-        # ========== STEP 4: OUTPUT RESULTS ==========
-        # Display a formatted compliance report
-        
-        print("\n=== COMPLIANCE AUDIT REPORT ===")
-        
-        # .get() safely retrieves values (returns None if key doesn't exist)
-        # Displays the video ID that was audited
-        print(f"Video ID:    {final_state.get('video_id')}")
-        
-        # Shows PASS or FAIL status
-        print(f"Status:      {final_state.get('final_status')}")
-        
-        # ========== VIOLATIONS SECTION ==========
-        print("\n[ VIOLATIONS DETECTED ]")
-        
-        # Extract the list of compliance violations
-        # Default to empty list if no results
-        results = final_state.get('compliance_results', [])
-        
-        if results:
-            # Loop through each violation and display it
-            for issue in results:
-                # Each issue is a dict with: severity, category, description
-                # Example output: "- [CRITICAL] Misleading Claims: Absolute guarantee detected"
-                print(f"- [{issue.get('severity')}] {issue.get('category')}: {issue.get('description')}")
-                print(f"    Evidence:  \"{issue.get('evidence')}\" (at {issue.get('timestamp') or 'unknown time'})")
-                print(f"    Rule:      {issue.get('rule_source')}")
-        else:
-            # No violations found (clean video)
-            print("No violations found.")
-
-        # ========== SUMMARY SECTION ==========
-        print("\n[ FINAL SUMMARY ]")
-        # Displays the AI-generated natural language summary
-        # Example: "Video contains 2 critical violations..."
-        print(final_state.get('final_report'))
-
-    except Exception as e:
-        # ========== ERROR HANDLING ==========
-        # If anything breaks, log the error
-        logger.error(f"Workflow Execution Failed: {str(e)}")
-        
-        # Re-raise the exception so we see the full error traceback
-        # This helps with debugging (shows exactly where/why it failed)
-        raise e
+def run_graph(inputs, config):
+    """Streams the graph and prints each node as it finishes. inputs=None means 'resume'."""
+    # stream_mode="updates" yields {node_name: what_that_node_returned} after every node.
+    for update in app.stream(inputs, config, stream_mode="updates"):
+        for node_name, changes in update.items():
+            changed = list((changes or {}).keys()) or ["(skipped, nothing changed)"]
+            print(f"  ✓ {node_name:<17} -> {', '.join(changed)}")
 
 
-# ========== PROGRAM ENTRY POINT ==========
-# This block only runs when you execute: python main.py
-# It won't run if you import this file as a module
+def print_report(state: dict, thread_id: str):
+    """Prints the final compliance report from the saved state."""
+    print("\n=== COMPLIANCE AUDIT REPORT ===")
+    print(f"Thread ID:   {thread_id}")
+    print(f"Video ID:    {state.get('video_id')}")
+    print(f"Status:      {state.get('final_status')}")
+
+    # ERROR = the system failed, so show WHY instead of an empty report.
+    if state.get("final_status") == "ERROR":
+        print("\n[ ERRORS ]")
+        for error in state.get("errors", []):
+            print(f"- {error}")
+        return
+
+    print("\n[ VIOLATIONS DETECTED ]")
+    results = state.get("compliance_results", [])
+    if results:
+        for issue in results:
+            print(f"- [{issue.get('severity')}] {issue.get('category')}: {issue.get('description')}")
+            print(f"    Evidence:  \"{issue.get('evidence')}\" (at {issue.get('timestamp') or 'unknown time'})")
+            print(f"    Rule:      {issue.get('rule_source')}")
+    else:
+        print("No violations found.")
+
+    print("\n[ FINAL SUMMARY ]")
+    print(state.get("final_report"))
+
+
+def start_new_audit():
+    """Starts a fresh audit on a new thread_id."""
+    video_id = f"vid_{uuid.uuid4().hex[:8]}"
+    thread_id = video_id  # one thread per audit
+    config = make_config(thread_id, VIDEO_URL)
+
+    print(f"\n--- STARTING AUDIT  (thread_id: {thread_id}) ---")
+    print(f"If it stops, continue with:  uv run python main.py --resume {thread_id}\n")
+
+    inputs = {"video_url": VIDEO_URL, "video_id": video_id, "compliance_results": [], "errors": []}
+    run_graph(inputs, config)
+    print_report(app.get_state(config).values, thread_id)
+
+
+def resume_audit(thread_id: str):
+    """Continues a saved audit from its last finished node."""
+    snapshot = app.get_state({"configurable": {"thread_id": thread_id}})
+
+    if not snapshot.values:
+        print(f"No saved audit found for thread_id '{thread_id}'.")
+        return
+
+    # state.next = the node(s) that would run next. Empty -> the graph already reached END.
+    if not snapshot.next:
+        print(f"Audit '{thread_id}' is already finished. Nothing to resume.")
+        print_report(snapshot.values, thread_id)
+        return
+
+    print(f"\n--- RESUMING AUDIT  (thread_id: {thread_id}) from: {snapshot.next} ---\n")
+    config = make_config(thread_id, snapshot.values.get("video_url", ""))
+    run_graph(None, config)  # None = no new input, continue from the checkpoint
+    print_report(app.get_state(config).values, thread_id)
+
+
 if __name__ == "__main__":
-    run_cli_simulation()  # Start the compliance audit simulation
+    parser = argparse.ArgumentParser(description="Brand Guardian video compliance audit")
+    parser.add_argument("--resume", metavar="THREAD_ID", help="continue a stopped audit")
+    args = parser.parse_args()
 
-
-
-'''
-You have moved from "Coding" to "Product."
-
-Ingestion:  (YouTube -> Azure)
-
-Indexing:  (Speech-to-Text + OCR)
-
-Retrieval:  (Found the rules about "Claims")
-
-Reasoning:  (Applied rules to the specific claims in the video)
-
-You are done. Your pipeline is fully operational.
-'''
+    try:
+        if args.resume:
+            resume_audit(args.resume)
+        else:
+            start_new_audit()
+    except KeyboardInterrupt:
+        print("\nStopped. Progress up to the last finished node is saved; use --resume <thread_id>.")
+    except Exception as e:
+        logger.error(f"Workflow Execution Failed: {e}")
+        raise

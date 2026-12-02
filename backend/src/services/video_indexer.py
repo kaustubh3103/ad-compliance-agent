@@ -108,9 +108,12 @@ class VideoIndexerService:
             files = {'file': video_file}
             response = requests.post(api_url, params=params, files=files)
         
+        # raise_for_status() raises requests.HTTPError (with the status code) for 4xx/5xx,
+        # so the graph's RetryPolicy can retry 429/5xx but not permanent errors like 401/400.
         if response.status_code != 200:
-            raise Exception(f"Azure Upload Failed: {response.text}")
-            
+            logger.error(f"Azure Upload Failed ({response.status_code}): {response.text}")
+            response.raise_for_status()
+
         return response.json().get("id")
 
     def wait_for_processing(self, video_id, max_wait_seconds=900, poll_seconds=30):

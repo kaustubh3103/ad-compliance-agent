@@ -49,7 +49,35 @@ Real pipeline runs kept as reference cases. Each will become an evaluation case 
   Phase 4/5), and "high SPF protection" is a product claim that the current rules barely cover
   (only FTC guide p6 mentions claims needing proof).
 
-### Use in Phase 7
+### Use in Phase 7 (Neutrogena)
 - `expected_violation`: false (official brand ad), but mark as `ambiguous: true`.
 - Check that the summary is consistent with the verdict (no "disclosure missing" + PASS).
 - Good test for whether the agent uses `get_video_metadata` to recognise a brand channel.
+
+---
+
+## 2. GlowCo serum – free product + discount code (hand-written transcript)
+
+| Field | Value |
+|---|---|
+| Input | `test_route_start.py` (route_start, no video) |
+| Run date | 2026-12-03 (Phase 3a code) |
+| Transcript | `[00:03] GlowCo sent me this serum for free, use code GLOW15!` |
+| OCR | `[00:05] GlowCo` |
+| Result | **FAIL** – CRITICAL `FTC_DISCLOSURE`, citing `1001a-influencer-guide-508_1.pdf p5` |
+| Expected | **UNSURE / at most WARNING** |
+
+### Why our result is too strict
+- The rule the auditor quoted (p5) itself says: *"Simple explanations like 'Thanks to Acme brand
+  for the free product' are often enough if placed in a way that is hard to miss."*
+  "GlowCo sent me this serum for free" is essentially that disclosure, said in the first seconds.
+  So the free-product relationship is **likely disclosed** – the cited rule contradicts the verdict.
+- The real open question is the **discount code GLOW15**: a personal code may mean the creator earns
+  commission (affiliate relationship), which is *not* disclosed. That is uncertain from the
+  transcript alone → UNSURE or a WARNING, not CRITICAL.
+
+### Use in Phase 7 (GlowCo)
+- `expected_violation`: ambiguous; acceptable outputs: UNSURE, or PASS/FAIL with only a WARNING
+  about a possible affiliate relationship.
+- Grounding check: the quoted rule must actually support the verdict (here it argues *against* it).
+- Good test for the cascade: the quick check should route this to the investigator.
