@@ -20,6 +20,11 @@ from pprint import pprint  # Pretty-prints data structures (unused here, but ava
 from dotenv import load_dotenv
 load_dotenv(override=True)  # override=True means .env values take priority over system variables
 
+# Quiet noisy library loggers BEFORE importing the graph: nodes.py creates the Azure
+# clients at import time, so their HTTP logs would print before these lines run otherwise.
+for noisy_logger in ("azure", "httpx", "httpx2"):
+    logging.getLogger(noisy_logger).setLevel(logging.WARNING)
+
 # Import the main workflow graph (the "brain" of your compliance system)
 from backend.src.graph.workflow import app
 
@@ -112,6 +117,8 @@ def run_cli_simulation():
                 # Each issue is a dict with: severity, category, description
                 # Example output: "- [CRITICAL] Misleading Claims: Absolute guarantee detected"
                 print(f"- [{issue.get('severity')}] {issue.get('category')}: {issue.get('description')}")
+                print(f"    Evidence:  \"{issue.get('evidence')}\" (at {issue.get('timestamp') or 'unknown time'})")
+                print(f"    Rule:      {issue.get('rule_source')}")
         else:
             # No violations found (clean video)
             print("No violations found.")

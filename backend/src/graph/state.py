@@ -36,8 +36,13 @@ class VideoAuditState(TypedDict):
     # Populated by the Indexer Node.
     local_file_path: Optional[str]
     video_metadata: Dict[str, Any]  # e.g., {"duration": 15, "resolution": "1080p"}
-    transcript: Optional[str]       # Full extracted speech-to-text
-    ocr_text: List[str]             # List of recognized on-screen text
+    transcript: Optional[str]       # Speech-to-text as "[mm:ss] text" lines
+    ocr_text: List[str]             # On-screen text as "[mm:ss] text" strings
+    # Same data as structured segments: [{"seconds": int, "time": "mm:ss", "text": str}]
+    # Used later by the agent tools to look up a time range.
+    transcript_segments: List[dict]
+    ocr_segments: List[dict]
+    video_info: Dict[str, Any]      # From YouTube: {"title", "description", "tags"}
 
     # --- Analysis Output ---
     # Stored as plain dicts (ComplianceIssue.model_dump()) so the state stays

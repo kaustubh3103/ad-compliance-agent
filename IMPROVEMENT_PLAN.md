@@ -11,9 +11,9 @@ Paste **one phase at a time** into the VS Code agent. Test and understand each p
 START
   │  (route_start: skip video steps if transcript_segments already given → used by evals/tests)
   ▼
-store_video ──► submit_to_indexer ──► extract_insights ──► [errors?] ──yes──► END (status = ERROR)
-(YouTube → Blob)  (SAS URL → Video Indexer)                  │ no
-                                          ┌──────────────────┘
+upload_video ──► extract_insights ──► [errors?] ──yes──► END (status = ERROR)
+(YouTube → Video Indexer)                   │ no
+                                          ┌─┘
                                           ▼
                                     quick_check            Level 1: one structured LLM call (cheap, fast)
                                           │
@@ -57,7 +57,7 @@ backend/src/graph/
   nodes.py       all nodes + prompts
   tools.py       the 6 tools                      (NEW)
   workflow.py    graph + checkpointer
-backend/src/services/video_indexer.py             Blob upload + SAS URL, timestamps, metadata, timeout
+backend/src/services/video_indexer.py             timestamps, metadata, timeout
 backend/scripts/
   index_documents.py                              no duplicate chunks
   test_tools.py                                   test tools alone (NEW)
@@ -65,6 +65,20 @@ backend/scripts/
 mcp_server.py                                     expose engine via MCP (NEW)
 main.py                                           streaming + resume + human review in terminal
 ```
+
+---
+
+## Fast track (recommended order if time is short)
+
+| Order | Phase | Why |
+|---|---|---|
+| 1 | Phase 3 (Part A: node split + error routing, Part B: SQLite + resume) | Persistence + reliability |
+| 2 | Phase 4 – quick check | Cheap first level of the cascade |
+| 3 | Phase 5 – investigator agent + tools | The core "agents" part |
+| 4 | Phase 7 – evals (start with 15 cases) | Your resume numbers |
+| 5 | Phase 6 – human review | Small, if time allows |
+| 6 | Phase 8 – MCP server | Small, if time allows |
+| later | Phase 6.5 – FastAPI update | Only if you will demo the API |
 
 ---
 
@@ -161,7 +175,8 @@ backend/src/graph/nodes.py (index_video_node only), backend/scripts/index_docume
        [{"seconds": int, "time": "mm:ss", "text": str}]   (use instances[0].start of each insight)
      Also keep a plain "transcript" string (lines like "[00:45] text") for prompts.
    - download_youtube_video uses ydl.extract_info(url, download=True) and also returns
-     {"title", "description", "tags"}.
+     {"title", "description", "tags", "uploader", "channel", "channel_id"}.
+     (uploader/channel let the agent tell an official brand ad from an influencer post.)
    - wait_for_processing: add max_wait_seconds=900, raise a clear error on timeout.
      Reuse the VI access token while polling; refresh only on 401.
 
@@ -179,41 +194,31 @@ backend/src/graph/nodes.py (index_video_node only), backend/scripts/index_docume
 
 ---
 
-## Phase 3 – Blob Storage, graph structure, error routing, retries, persistence
+## Phase 3 – Graph structure, error routing, retries, persistence
 
-Files: `video_indexer.py`, `nodes.py`, `workflow.py`, `main.py`, `server.py` (minimal), `.gitignore`
+Files: `nodes.py`, `workflow.py`, `main.py`, `server.py` (minimal), `.gitignore`
 
 ```
-Phase 3. Files: backend/src/services/video_indexer.py, backend/src/graph/nodes.py, backend/src/graph/workflow.py, main.py,
+Phase 3. Files: backend/src/graph/nodes.py, backend/src/graph/workflow.py, main.py,
 backend/src/api/server.py (only to pass config), .gitignore
 
-1. Use Azure Blob Storage between YouTube and Video Indexer (the code currently skips it):
-   In video_indexer.py add two small methods (use azure-storage-blob, already installed):
-   - upload_to_blob(local_path, blob_name) -> uploads to container AZURE_STORAGE_CONTAINER
-     (default "audit-videos") using AZURE_STORAGE_CONNECTION_STRING; returns blob_name.
-   - get_blob_sas_url(blob_name, hours=2) -> generate_blob_sas with read-only permission,
-     returns the full URL.
-   Change upload_video to send videoUrl=<SAS URL> (no file payload) to Video Indexer.
-
-2. Split index_video_node into three nodes:
-   a) store_video_node: download from YouTube -> upload_to_blob -> save blob_name + video_info
-      in state. Temp filename based on video_id; delete the local file in a finally block.
-      If blob_name already exists in state, skip (do not download again).
-   b) submit_to_indexer_node: get_blob_sas_url -> upload_video(videoUrl) -> save azure_video_id.
-      If azure_video_id already exists in state, skip.
-   c) extract_insights_node: wait_for_processing(azure_video_id) -> extract_data.
-   Why: with the checkpointer, a resumed or retried run never re-downloads or re-uploads,
-   and the original video stays in Blob as audit evidence.
+1. Split index_video_node into two nodes so checkpoints are meaningful (no Blob Storage – direct
+   upload stays as it is):
+   a) upload_video_node: download from YouTube -> upload to Video Indexer -> save azure_video_id
+      and video_info in state. If azure_video_id already exists in state, skip (no re-upload).
+   b) extract_insights_node: wait_for_processing(azure_video_id) -> extract_data.
+   Resuming after a crash during the wait must NOT download or upload again.
    On any error: append to "errors" and set final_status="ERROR".
-   Add AZURE_STORAGE_CONTAINER to .env. Remove nothing else.
+   Also remove the unused azure-storage-blob dependency and the AZURE_STORAGE_* variables from
+   .env.example/README if present, so the project does not claim Blob Storage.
 
 3. route_start (conditional edge from START): if transcript_segments already exist in the input
-   -> go straight to the audit step (used by tests/evals); else -> store_video.
-   Also add a conditional edge after store_video and submit_to_indexer: if errors -> END.
+   -> go straight to the audit step (used by tests/evals); else -> upload_video.
+   Also add a conditional edge after upload_video: if errors -> END.
 
 4. After extract_insights: conditional edge -> END if errors or no transcript, else -> auditor.
 
-5. Retries: add RetryPolicy(max_attempts=3) to store_video, submit_to_indexer, extract_insights
+5. Retries: add RetryPolicy(max_attempts=3) to upload_video, extract_insights
    and the LLM nodes. It is LangGraph's built-in retry, so it needs less code than writing retry
    loops by hand (check whether my langgraph version uses retry_policy= or retry=).
 
@@ -222,14 +227,12 @@ backend/src/api/server.py (only to pass config), .gitignore
    "recursion_limit": 25}. Add checkpoints.db to .gitignore.
 
 7. main.py: use app.stream(inputs, config, stream_mode="updates") and print each finished node.
+   Add LangSmith-friendly config: "run_name": f"audit:{video_id}", "tags": ["brand-guardian"],
+   "metadata": {"video_url": ..., "model": ...}.
    Add a --resume <thread_id> option that calls app.invoke(None, config) to continue.
 ```
 
-**Test:**
-1. After a run, the video is in your Blob container (check in the Azure Portal), and Video Indexer processed it from the SAS URL.
-2. Kill the process (Ctrl+C) while it's waiting on Azure. Then run `main.py --resume <thread_id>`. It should continue from `extract_insights` without downloading or uploading again.
-
-**Note:** add a Blob lifecycle rule in the Azure Portal (e.g. delete videos after 30 days) so storage costs don't grow forever.
+**Test:** kill the process (Ctrl+C) while it's waiting on Azure. Then run `main.py --resume <thread_id>`. It should continue from `extract_insights` without downloading or uploading again.
 
 ---
 
@@ -346,6 +349,31 @@ Phase 6. Files: backend/src/graph/nodes.py, backend/src/graph/workflow.py, main.
 
 ---
 
+## Phase 6.5 – Update the FastAPI backend
+
+Files: `backend/src/api/server.py`
+
+```
+Phase 6.5. File: backend/src/api/server.py (keep telemetry.py as it is)
+
+1. Delete the duplicate ComplianceIssue / response models; import the Pydantic models from
+   backend/src/graph/state.py.
+2. POST /audit {video_url} -> create thread_id, run the graph in a background task
+   (FastAPI BackgroundTasks), return {"thread_id": ...} immediately.
+   Reason: an audit takes minutes, and calling invoke() inside an async endpoint blocks
+   the whole server.
+3. GET /audit/{thread_id} -> read app.get_state(config): return status ("running",
+   "needs_review", "done", "error"), decided_by, issues, summary.
+   If the graph is paused at human_review, include the uncertain issues.
+4. POST /audit/{thread_id}/review {approved: [indexes]} -> resume with
+   Command(resume=...) on the same thread_id.
+5. Keep GET /health.
+```
+
+**Test:** with `uvicorn` running, open `/docs` (Swagger). `POST /audit` returns a thread_id right away. Polling `GET /audit/{id}` shows "running", then "done" or "needs_review". Sending a review resumes the audit.
+
+---
+
 ## Phase 7 – Agent evaluation (where the resume numbers come from)
 
 Files: `scripts/evaluate.py` (new), `data/eval_set.json` (new)
@@ -400,7 +428,6 @@ Add a short README section showing how to connect it in Claude Desktop / Cursor.
 
 ## Later (only after all phases work)
 
-- Remove the duplicate models in `server.py` and import the Pydantic models from `state.py`. Run audits as background jobs (`POST /audit` returns a job id, `GET /audit/{id}` reads the checkpointer).
 - Phase 9: a visual agent (GPT-4o vision on keyframes). This is the first justified reason for multi-agent; prove it with Phase 7 evals.
 - Switch `SqliteSaver` → `PostgresSaver` when deploying with multiple workers.
 
@@ -412,5 +439,5 @@ Add a short README section showing how to connect it in Claude Desktop / Cursor.
 
 - Built a 3-level cascade audit system in LangGraph: a structured-output quick check resolves X% of videos, uncertain cases escalate to a tool-calling investigator agent (6 tools: rule search, time-range transcript/OCR lookup, disclosure timing, metadata, web verification), and low-confidence findings go to human review via interrupts.
 - Achieved X F1 on a 30-case benchmark with Y% of findings grounded in quoted evidence and cited rules. The cascade matched agent-only accuracy within Z points at N× lower cost.
-- Evaluated agent trajectories (tool selection, invalid calls, step count, cost) across single-pass, agent and cascade designs, and added fault-tolerant execution with a SQLite checkpointer and Azure Blob Storage (resumable audits without re-downloading or re-uploading; original videos kept as audit evidence).
+- Evaluated agent trajectories (tool selection, invalid calls, step count, cost) across single-pass, agent and cascade designs, and added fault-tolerant execution with a SQLite checkpointer (resumable audits without re-downloading or re-uploading).
 - Exposed the engine as an MCP server so Claude Desktop and Cursor can trigger and query audits.

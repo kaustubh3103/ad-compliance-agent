@@ -40,9 +40,16 @@ class VideoIndexerService:
             raise Exception(f"Failed to get VI Account Token: {response.text}")
         return response.json().get("accessToken")
 
-    # --- NEW FUNCTION: Download from YouTube ---
+    def get_vi_token(self):
+        """ARM token -> Video Indexer account token (valid ~1 hour)."""
+        return self.get_account_token(self.get_access_token())
+
+    # --- Download from YouTube ---
     def download_youtube_video(self, url, output_path="temp_video.mp4"):
-        """Downloads a YouTube video to a local file."""
+        """
+        Downloads a YouTube video to a local file.
+        Returns (local_path, video_info) where video_info = {"title", "description", "tags"}.
+        """
         logger.info(f"Downloading YouTube video: {url}")
         
         ydl_opts = {
@@ -60,9 +67,21 @@ class VideoIndexerService:
         
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                ydl.download([url])
+                # extract_info(download=True) downloads AND returns the metadata in one call.
+                info = ydl.extract_info(url, download=True)
             logger.info("Download complete.")
-            return output_path
+
+            # Disclosures like "#ad" or "Paid partnership" often live in the description.
+            video_info = {
+                "title": info.get("title", ""),
+                "description": info.get("description", ""),
+                "tags": info.get("tags") or [],
+                # Who posted it: helps tell an official brand ad from an influencer post.
+                "uploader": info.get("uploader", ""),
+                "channel": info.get("channel", ""),
+                "channel_id": info.get("channel_id", ""),
+            }
+            return output_path, video_info
         except Exception as e:
             raise Exception(f"YouTube Download Failed: {str(e)}")
 
@@ -94,18 +113,25 @@ class VideoIndexerService:
             
         return response.json().get("id")
 
-    def wait_for_processing(self, video_id):
-        """Polls status until complete."""
+    def wait_for_processing(self, video_id, max_wait_seconds=900, poll_seconds=30):
+        """Polls status until complete. Raises a clear error after max_wait_seconds."""
         logger.info(f"Waiting for video {video_id} to process...")
-        while True:
-            arm_token = self.get_access_token()
-            vi_token = self.get_account_token(arm_token)
-            
-            url = f"https://api.videoindexer.ai/{self.location}/Accounts/{self.account_id}/Videos/{video_id}/Index"
-            params = {"accessToken": vi_token}
-            response = requests.get(url, params=params)
+        url = f"https://api.videoindexer.ai/{self.location}/Accounts/{self.account_id}/Videos/{video_id}/Index"
+
+        # Get the token once and reuse it; it is valid ~1 hour, so we only refresh on 401.
+        vi_token = self.get_vi_token()
+        start = time.time()
+
+        while time.time() - start < max_wait_seconds:
+            response = requests.get(url, params={"accessToken": vi_token})
+
+            if response.status_code == 401:
+                logger.info("VI token expired, refreshing...")
+                vi_token = self.get_vi_token()
+                continue
+            response.raise_for_status()
+
             data = response.json()
-            
             state = data.get("state")
             if state == "Processed":
                 return data
@@ -113,25 +139,46 @@ class VideoIndexerService:
                 raise Exception("Video Indexing Failed in Azure.")
             elif state == "Quarantined":
                 raise Exception("Video Quarantined (Copyright/Content Policy Violation).")
-            
-            logger.info(f"Status: {state}... waiting 30s")
-            time.sleep(30)
+
+            logger.info(f"Status: {state}... waiting {poll_seconds}s")
+            time.sleep(poll_seconds)
+
+        raise TimeoutError(
+            f"Video {video_id} was not processed within {max_wait_seconds}s. "
+            f"Check it in the Video Indexer portal."
+        )
+
+    @staticmethod
+    def _to_seconds(vi_time):
+        """Video Indexer time '0:00:45.12' -> 45 (whole seconds)."""
+        hours, minutes, seconds = vi_time.split(":")
+        return int(hours) * 3600 + int(minutes) * 60 + int(float(seconds))
+
+    def _segments(self, vi_json, insight_type):
+        """Turns VI 'transcript' or 'ocr' insights into [{"seconds", "time", "text"}], sorted by time."""
+        segments = []
+        for v in vi_json.get("videos", []):
+            for insight in v.get("insights", {}).get(insight_type, []):
+                instances = insight.get("instances") or [{"start": "0:00:00"}]
+                seconds = self._to_seconds(instances[0]["start"])
+                segments.append({
+                    "seconds": seconds,
+                    "time": f"{seconds // 60:02d}:{seconds % 60:02d}",  # mm:ss
+                    "text": insight.get("text", ""),
+                })
+        return sorted(segments, key=lambda s: s["seconds"])
 
     def extract_data(self, vi_json):
-        """Parses the JSON into our State format."""
-        transcript_lines = []
-        for v in vi_json.get("videos", []):
-            for insight in v.get("insights", {}).get("transcript", []):
-                transcript_lines.append(insight.get("text"))
-        
-        ocr_lines = []
-        for v in vi_json.get("videos", []):
-            for insight in v.get("insights", {}).get("ocr", []):
-                ocr_lines.append(insight.get("text"))
-                
+        """Parses the JSON into our State format (with mm:ss timestamps)."""
+        transcript_segments = self._segments(vi_json, "transcript")
+        ocr_segments = self._segments(vi_json, "ocr")
+
         return {
-            "transcript": " ".join(transcript_lines),
-            "ocr_text": ocr_lines,
+            "transcript_segments": transcript_segments,
+            "ocr_segments": ocr_segments,
+            # Plain-text versions for prompts; "[00:45] text" lets the LLM quote timestamps.
+            "transcript": "\n".join(f"[{s['time']}] {s['text']}" for s in transcript_segments),
+            "ocr_text": [f"[{s['time']}] {s['text']}" for s in ocr_segments],
             "video_metadata": {
                 "duration": vi_json.get("summarizedInsights", {}).get("duration", {}).get("seconds"),
                 "platform": "youtube"

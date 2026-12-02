@@ -1,5 +1,6 @@
 import os
 import glob
+import hashlib
 import logging
 from dotenv import load_dotenv
 
@@ -19,6 +20,14 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger("indexer")
+# Hide Azure SDK and httpx HTTP request logs (only show warnings and errors).
+for noisy_logger in ("azure", "httpx", "httpx2"):
+    logging.getLogger(noisy_logger).setLevel(logging.WARNING)
+
+
+def make_chunk_id(source: str, page, chunk_index: int) -> str:
+    """Same file + page + position -> same id, so re-running overwrites instead of duplicating."""
+    return hashlib.sha1(f"{source}|{page}|{chunk_index}".encode("utf-8")).hexdigest()
 
 def index_docs():
     """
@@ -97,27 +106,31 @@ def index_docs():
     logger.info(f"Found {len(pdf_files)} PDFs to process: {[os.path.basename(f) for f in pdf_files]}")
     
     all_splits = []
-    
-    # 8. Process Each PDF
+    all_ids = []
+
+    # 8. Chunking Strategy (created once, reused for every PDF)
+    # We split text into 1000-character chunks with 200-character overlap
+    # to ensure context isn't lost between cuts.
+    text_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=1000,
+        chunk_overlap=200
+    )
+
+    # 9. Process Each PDF
     for pdf_path in pdf_files:
         try:
             logger.info(f"Loading: {os.path.basename(pdf_path)}...")
             loader = PyPDFLoader(pdf_path)
             raw_docs = loader.load()
-            
-            # 9. Chunking Strategy
-            # We split text into 1000-character chunks with 200-character overlap
-            # to ensure context isn't lost between cuts.
-            text_splitter = RecursiveCharacterTextSplitter(
-                chunk_size=1000,
-                chunk_overlap=200
-            )
+
             splits = text_splitter.split_documents(raw_docs)
-            
-            # Tag the source for citation later
-            for split in splits:
-                split.metadata["source"] = os.path.basename(pdf_path)
-            
+
+            # Tag the source for citation later + give each chunk a deterministic id
+            source = os.path.basename(pdf_path)
+            for chunk_index, split in enumerate(splits):
+                split.metadata["source"] = source
+                all_ids.append(make_chunk_id(source, split.metadata.get("page"), chunk_index))
+
             all_splits.extend(splits)
             logger.info(f" -> Split into {len(splits)} chunks.")
             
@@ -128,8 +141,9 @@ def index_docs():
     if all_splits:
         logger.info(f"Uploading {len(all_splits)} chunks to Azure AI Search Index '{index_name}'...")
         try:
-            # Azure Search accepts batches automatically via this method
-            vector_store.add_documents(documents=all_splits)
+            # Azure Search accepts batches automatically via this method.
+            # ids= are used as the document keys: an existing key is overwritten, not duplicated.
+            vector_store.add_documents(documents=all_splits, ids=all_ids)
             logger.info("=" * 60)
             logger.info("✅ Indexing Complete! The Knowledge Base is ready.")
             logger.info(f"Total chunks indexed: {len(all_splits)}")

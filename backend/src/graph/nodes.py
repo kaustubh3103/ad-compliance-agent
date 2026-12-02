@@ -78,14 +78,15 @@ def index_video_node(state: VideoAuditState) -> Dict[str, Any]:
 
     logger.info(f"--- [Node: Indexer] Processing: {video_url} ---")
 
-    local_filename = "temp_audit_video.mp4"
+    # Unique name per video, so two audits running at once don't overwrite each other's file.
+    local_filename = f"temp_{video_id_input}.mp4"
 
     try:
         vi_service = VideoIndexerService()
 
-        # 1. DOWNLOAD
+        # 1. DOWNLOAD (+ title/description/tags from YouTube)
         if "youtube.com" in video_url or "youtu.be" in video_url:
-            local_path = vi_service.download_youtube_video(video_url, output_path=local_filename)
+            local_path, video_info = vi_service.download_youtube_video(video_url, output_path=local_filename)
         else:
             raise Exception("Please provide a valid YouTube URL for this test.")
 
@@ -93,15 +94,12 @@ def index_video_node(state: VideoAuditState) -> Dict[str, Any]:
         azure_video_id = vi_service.upload_video(local_path, video_name=video_id_input)
         logger.info(f"Upload Success. Azure ID: {azure_video_id}")
 
-        # 3. CLEANUP
-        if os.path.exists(local_path):
-            os.remove(local_path)
-
-        # 4. WAIT
+        # 3. WAIT
         raw_insights = vi_service.wait_for_processing(azure_video_id)
 
-        # 5. EXTRACT
+        # 4. EXTRACT (transcript/OCR with timestamps)
         clean_data = vi_service.extract_data(raw_insights)
+        clean_data["video_info"] = video_info
 
         logger.info("--- [Node: Indexer] Extraction Complete ---")
         return clean_data
@@ -114,6 +112,11 @@ def index_video_node(state: VideoAuditState) -> Dict[str, Any]:
             "transcript": "",
             "ocr_text": []
         }
+
+    finally:
+        # Runs on success AND on error, so failed runs don't leave videos on disk.
+        if os.path.exists(local_filename):
+            os.remove(local_filename)
 
 
 # --- NODE 2: THE COMPLIANCE AUDITOR ---
