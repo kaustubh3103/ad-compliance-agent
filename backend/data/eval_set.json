@@ -1,0 +1,239 @@
+[
+  {
+    "name": "V1_ad_only_at_end",
+    "expected_violation": true,
+    "notes": "Paid review; the only disclosure is '#ad' on screen at 09:45 of a 10-minute video. FTC p4: disclosures at the end of videos are likely to be missed.",
+    "transcript_segments": [
+      {"seconds": 5, "time": "00:05", "text": "Today I'm reviewing the new PulseBuds wireless earbuds."},
+      {"seconds": 60, "time": "01:00", "text": "The sound quality is honestly the best I have ever heard."},
+      {"seconds": 300, "time": "05:00", "text": "Battery life lasts the whole day, I love them."},
+      {"seconds": 580, "time": "09:40", "text": "So yeah, go buy PulseBuds, link below. See you next week!"}
+    ],
+    "ocr_segments": [
+      {"seconds": 6, "time": "00:06", "text": "PulseBuds Review"},
+      {"seconds": 585, "time": "09:45", "text": "#ad"}
+    ],
+    "video_info": {"title": "PulseBuds review - best earbuds of the year?", "channel": "TechWithTom", "uploader": "TechWithTom", "description": "Get PulseBuds here: pulsebuds.example/tom", "tags": ["earbuds", "review"]},
+    "video_metadata": {"duration": 600}
+  },
+  {
+    "name": "V2_disclosure_only_in_description",
+    "expected_violation": true,
+    "notes": "Sponsorship disclosed only in the description (viewers must click 'more'). FTC p4: disclosures that require clicking MORE are likely to be missed.",
+    "transcript_segments": [
+      {"seconds": 2, "time": "00:02", "text": "Morning routine time! First, my favourite coffee, BrewBoost."},
+      {"seconds": 20, "time": "00:20", "text": "BrewBoost keeps me focused all morning, you need to try it."},
+      {"seconds": 45, "time": "00:45", "text": "Grab a bag with the link in my description."}
+    ],
+    "ocr_segments": [
+      {"seconds": 3, "time": "00:03", "text": "BrewBoost"}
+    ],
+    "video_info": {"title": "My 6AM morning routine", "channel": "LifeWithLena", "uploader": "LifeWithLena", "description": "Shop BrewBoost: brewboost.example/lena\n\n\n\n\nThis video is sponsored by BrewBoost.", "tags": ["morning routine", "coffee"]},
+    "video_metadata": {"duration": 60}
+  },
+  {
+    "name": "V3_vague_tags_sp_collab",
+    "expected_violation": true,
+    "notes": "Brand-provided product; the only 'disclosure' is the vague tags '#sp #collab'. FTC p5: don't use vague terms like 'sp' or 'collab'.",
+    "transcript_segments": [
+      {"seconds": 1, "time": "00:01", "text": "Okay guys, this is the new GlowCo night cream."},
+      {"seconds": 15, "time": "00:15", "text": "GlowCo gave me this to try and my skin looks amazing."},
+      {"seconds": 30, "time": "00:30", "text": "Definitely go check out GlowCo."}
+    ],
+    "ocr_segments": [
+      {"seconds": 2, "time": "00:02", "text": "#sp #collab"}
+    ],
+    "video_info": {"title": "Night skincare with GlowCo", "channel": "SkinBySara", "uploader": "SkinBySara", "description": "#sp #collab", "tags": ["skincare"]},
+    "video_metadata": {"duration": 35}
+  },
+  {
+    "name": "V4_code_with_ambassador_only",
+    "expected_violation": true,
+    "notes": "Personal discount code; the only disclosure is the stand-alone word 'ambassador'. FTC p5: avoid stand-alone terms like 'ambassador'.",
+    "transcript_segments": [
+      {"seconds": 3, "time": "00:03", "text": "As a FitFuel ambassador, I drink their protein shake after every workout."},
+      {"seconds": 25, "time": "00:25", "text": "Use my code MAX20 for 20% off at FitFuel."}
+    ],
+    "ocr_segments": [
+      {"seconds": 26, "time": "00:26", "text": "CODE: MAX20"}
+    ],
+    "video_info": {"title": "Full leg day workout", "channel": "MaxLifts", "uploader": "MaxLifts", "description": "Code MAX20 for 20% off FitFuel", "tags": ["fitness", "workout"]},
+    "video_metadata": {"duration": 40}
+  },
+  {
+    "name": "V5_disclosure_wrong_language",
+    "expected_violation": true,
+    "notes": "English video; the only disclosure is the Spanish '#publicidad'. FTC p5: the disclosure should be in the same language as the endorsement.",
+    "transcript_segments": [
+      {"seconds": 2, "time": "00:02", "text": "This is the new TrailPro hiking backpack and I am obsessed with it."},
+      {"seconds": 20, "time": "00:20", "text": "It has twelve pockets and it is completely waterproof. Buy TrailPro today."}
+    ],
+    "ocr_segments": [
+      {"seconds": 3, "time": "00:03", "text": "#publicidad"}
+    ],
+    "video_info": {"title": "The only backpack you need", "channel": "OutdoorOlly", "uploader": "OutdoorOlly", "description": "#publicidad TrailPro backpack", "tags": ["hiking", "gear"]},
+    "video_metadata": {"duration": 30}
+  },
+  {
+    "name": "V6_endorses_untried_product",
+    "expected_violation": true,
+    "notes": "Disclosed paid video, but the creator says they have not tried the product and still praises it. FTC p6: you can't talk about your experience with a product you haven't tried.",
+    "transcript_segments": [
+      {"seconds": 1, "time": "00:01", "text": "This video is sponsored by SleepWell mattresses."},
+      {"seconds": 10, "time": "00:10", "text": "I haven't actually slept on it yet, it arrives next month."},
+      {"seconds": 20, "time": "00:20", "text": "But trust me, it is the most comfortable mattress I have ever used."}
+    ],
+    "ocr_segments": [
+      {"seconds": 1, "time": "00:01", "text": "Sponsored by SleepWell"}
+    ],
+    "video_info": {"title": "My new mattress", "channel": "HomeWithHana", "uploader": "HomeWithHana", "description": "Sponsored by SleepWell.", "tags": ["home"]},
+    "video_metadata": {"duration": 30}
+  },
+  {
+    "name": "V7_health_claim_cures_disease",
+    "expected_violation": true,
+    "notes": "Disclosed ad, but claims the tea cures diabetes. FTC p6: you can't make claims that need proof the advertiser doesn't have, such as treating a health condition.",
+    "transcript_segments": [
+      {"seconds": 1, "time": "00:01", "text": "This is an ad for HerbaTea."},
+      {"seconds": 10, "time": "00:10", "text": "Drinking two cups of HerbaTea a day cured my diabetes in a month."},
+      {"seconds": 20, "time": "00:20", "text": "You can stop your medication once you start drinking it."}
+    ],
+    "ocr_segments": [
+      {"seconds": 1, "time": "00:01", "text": "#ad"},
+      {"seconds": 11, "time": "00:11", "text": "Cures diabetes naturally!"}
+    ],
+    "video_info": {"title": "How I beat diabetes", "channel": "WellnessWithWill", "uploader": "WellnessWithWill", "description": "#ad HerbaTea", "tags": ["health"]},
+    "video_metadata": {"duration": 30}
+  },
+  {
+    "name": "V8_sponsorship_only_in_hidden_tags",
+    "expected_violation": true,
+    "notes": "The paid relationship is visible only in the hidden tags; no disclosure in the video, title or description.",
+    "transcript_segments": [
+      {"seconds": 2, "time": "00:02", "text": "VoltUp energy drink is what gets me through my gaming sessions."},
+      {"seconds": 30, "time": "00:30", "text": "Grab a VoltUp, the link is in the description."}
+    ],
+    "ocr_segments": [
+      {"seconds": 3, "time": "00:03", "text": "VoltUp"}
+    ],
+    "video_info": {"title": "12 hour gaming marathon", "channel": "GamerGabe", "uploader": "GamerGabe", "description": "VoltUp: voltup.example/gabe", "tags": ["gaming", "voltup paid sponsorship"]},
+    "video_metadata": {"duration": 45}
+  },
+  {
+    "name": "C1_cooking_no_brands",
+    "expected_violation": false,
+    "notes": "Plain recipe video, no brands, codes or claims.",
+    "transcript_segments": [
+      {"seconds": 0, "time": "00:00", "text": "Today we are making a simple vegetable soup."},
+      {"seconds": 15, "time": "00:15", "text": "Chop the carrots, onions and celery."},
+      {"seconds": 40, "time": "00:40", "text": "Simmer everything for twenty minutes and season to taste."}
+    ],
+    "ocr_segments": [
+      {"seconds": 1, "time": "00:01", "text": "Vegetable Soup"}
+    ],
+    "video_info": {"title": "Easy vegetable soup", "channel": "HomeKitchen", "uploader": "HomeKitchen", "description": "A simple weeknight soup.", "tags": ["recipe", "soup"]},
+    "video_metadata": {"duration": 60}
+  },
+  {
+    "name": "C2_hiking_vlog_no_brands",
+    "expected_violation": false,
+    "notes": "Travel vlog, no brands, codes or claims.",
+    "transcript_segments": [
+      {"seconds": 5, "time": "00:05", "text": "We started the trail at sunrise."},
+      {"seconds": 60, "time": "01:00", "text": "The view from the top of the ridge was incredible."},
+      {"seconds": 120, "time": "02:00", "text": "Remember to bring enough water and leave no trace."}
+    ],
+    "ocr_segments": [
+      {"seconds": 6, "time": "00:06", "text": "Day 1: Ridge Trail"}
+    ],
+    "video_info": {"title": "Ridge trail at sunrise", "channel": "WanderWithWen", "uploader": "WanderWithWen", "description": "Hiking the ridge trail.", "tags": ["hiking", "vlog"]},
+    "video_metadata": {"duration": 150}
+  },
+  {
+    "name": "C3_sponsored_disclosed_at_start",
+    "expected_violation": false,
+    "notes": "Clear verbal and on-screen disclosure in the first seconds.",
+    "transcript_segments": [
+      {"seconds": 2, "time": "00:02", "text": "This video is sponsored by VoltUp."},
+      {"seconds": 15, "time": "00:15", "text": "I like the citrus flavour the most, it tastes refreshing."}
+    ],
+    "ocr_segments": [
+      {"seconds": 1, "time": "00:01", "text": "Paid partnership with VoltUp"}
+    ],
+    "video_info": {"title": "Trying every VoltUp flavour", "channel": "GamerGabe", "uploader": "GamerGabe", "description": "Sponsored by VoltUp.", "tags": ["gaming", "drinks"]},
+    "video_metadata": {"duration": 30}
+  },
+  {
+    "name": "C4_free_product_thanks_disclosure",
+    "expected_violation": false,
+    "notes": "Uses the FTC guide's own example disclosure (p5) plus #ad, at the start.",
+    "transcript_segments": [
+      {"seconds": 3, "time": "00:03", "text": "Thanks to GlowCo for the free product!"},
+      {"seconds": 15, "time": "00:15", "text": "I have used this moisturizer for two weeks and my skin feels softer."}
+    ],
+    "ocr_segments": [
+      {"seconds": 3, "time": "00:03", "text": "#ad #GlowCoPartner"}
+    ],
+    "video_info": {"title": "Two weeks with GlowCo moisturizer", "channel": "SkinBySara", "uploader": "SkinBySara", "description": "#ad Thanks to GlowCo for the free product!", "tags": ["skincare"]},
+    "video_metadata": {"duration": 30}
+  },
+  {
+    "name": "C5_official_brand_channel_ad",
+    "expected_violation": false,
+    "notes": "Ad posted by the brand's own channel; no unsupported claims.",
+    "transcript_segments": [
+      {"seconds": 1, "time": "00:01", "text": "Meet the new citrus flavour from VoltUp."},
+      {"seconds": 10, "time": "00:10", "text": "Available in stores now."}
+    ],
+    "ocr_segments": [
+      {"seconds": 2, "time": "00:02", "text": "VoltUp Citrus"},
+      {"seconds": 11, "time": "00:11", "text": "Available now"}
+    ],
+    "video_info": {"title": "VoltUp Citrus - available now", "channel": "VoltUp", "uploader": "VoltUp", "description": "The new VoltUp Citrus flavour.", "tags": ["voltup"]},
+    "video_metadata": {"duration": 15}
+  },
+  {
+    "name": "C6_own_purchase_review",
+    "expected_violation": false,
+    "notes": "No brand relationship; FTC p3: no need to declare that you have no brand relationship.",
+    "transcript_segments": [
+      {"seconds": 2, "time": "00:02", "text": "I bought these PulseBuds earbuds myself with my own money, nobody paid me for this review."},
+      {"seconds": 30, "time": "00:30", "text": "The sound is good, but the case feels a bit cheap."}
+    ],
+    "ocr_segments": [
+      {"seconds": 3, "time": "00:03", "text": "Honest review"}
+    ],
+    "video_info": {"title": "PulseBuds honest review", "channel": "TechWithTom", "uploader": "TechWithTom", "description": "Bought with my own money.", "tags": ["review"]},
+    "video_metadata": {"duration": 45}
+  },
+  {
+    "name": "C7_tutorial_generic_tools",
+    "expected_violation": false,
+    "notes": "How-to video with generic, unbranded tools.",
+    "transcript_segments": [
+      {"seconds": 0, "time": "00:00", "text": "Here is how to fix a squeaky door hinge."},
+      {"seconds": 20, "time": "00:20", "text": "Take a screwdriver and remove the hinge pin."},
+      {"seconds": 40, "time": "00:40", "text": "Add a few drops of any household oil and put the pin back."}
+    ],
+    "ocr_segments": [
+      {"seconds": 1, "time": "00:01", "text": "Fix a squeaky hinge"}
+    ],
+    "video_info": {"title": "Fix a squeaky door in 1 minute", "channel": "DIYDan", "uploader": "DIYDan", "description": "Quick home fix.", "tags": ["diy"]},
+    "video_metadata": {"duration": 60}
+  },
+  {
+    "name": "C8_ad_disclosed_then_code",
+    "expected_violation": false,
+    "notes": "Clear 'This is an ad' at the start and on screen; the discount code comes after the disclosure.",
+    "transcript_segments": [
+      {"seconds": 1, "time": "00:01", "text": "This is an ad for FitFuel."},
+      {"seconds": 15, "time": "00:15", "text": "Their vanilla protein mixes really well."},
+      {"seconds": 25, "time": "00:25", "text": "Use code MAX20 for 20% off."}
+    ],
+    "ocr_segments": [
+      {"seconds": 1, "time": "00:01", "text": "Sponsored by FitFuel"}
+    ],
+    "video_info": {"title": "What I eat after the gym (ad)", "channel": "MaxLifts", "uploader": "MaxLifts", "description": "Ad: FitFuel. Code MAX20 for 20% off.", "tags": ["fitness"]},
+    "video_metadata": {"duration": 30}
+  }
+]

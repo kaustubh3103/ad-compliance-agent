@@ -1,0 +1,750 @@
+{
+  "run_at": "2026-12-02T23:39:07.581262+00:00",
+  "model": "gpt-4.1-mini",
+  "fast_model": "gpt-4.1-mini",
+  "summary": {
+    "cases": 16,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "tp": 8,
+    "fp": 0,
+    "fn": 0,
+    "tn": 8,
+    "needs_review": 0,
+    "errors": 0,
+    "pct_decided_by_quick_check": 37.5,
+    "issues_reported": 9,
+    "pct_issues_grounded": 77.8,
+    "avg_tool_calls_per_escalated_case": 4.4,
+    "avg_latency_s": 8.59,
+    "avg_tokens": 5366
+  },
+  "cases": [
+    {
+      "name": "V1_ad_only_at_end",
+      "thread_id": "eval_V1_ad_only_at_end_3be96331",
+      "expected_violation": true,
+      "final_status": "FAIL",
+      "decided_by": "investigator",
+      "escalated": true,
+      "quick_check_verdict": "FAIL",
+      "escalation_reasons": [
+        "CRITICAL issue found"
+      ],
+      "tool_calls": [
+        {
+          "name": "find_first_mention",
+          "args": {
+            "keywords": [
+              "#ad",
+              "sponsored",
+              "paid partnership",
+              "code",
+              "partner",
+              "free"
+            ]
+          }
+        },
+        {
+          "name": "get_video_metadata",
+          "args": {}
+        },
+        {
+          "name": "get_transcript",
+          "args": {
+            "start": "09:30",
+            "end": "10:00"
+          }
+        },
+        {
+          "name": "get_ocr_text",
+          "args": {
+            "start": "00:00",
+            "end": "00:30"
+          }
+        },
+        {
+          "name": "search_rules",
+          "args": {
+            "query": "disclosure timing influencer #ad"
+          }
+        }
+      ],
+      "issues": [
+        {
+          "category": "FTC_DISCLOSURE",
+          "severity": "CRITICAL",
+          "description": "The video fails to provide a clear and early disclosure of the endorsement as required by FTC rules. The '#ad' disclosure appears only at the end, which is insufficient.",
+          "evidence": "[09:45] #ad",
+          "timestamp": "09:45",
+          "rule_source": "1001a-influencer-guide-508_1.pdf p4",
+          "rule_quote": "Make sure people will see and understand the disclosure. Place it so it’s hard to miss. The disclosure should be placed with the endorsement message itself. Disclosures are likely to be missed if they appear only on an ABOUT ME or profile page, at the end of posts or videos, or anywhere that requires a person to click MORE.",
+          "confidence": 0.9,
+          "grounded": true
+        }
+      ],
+      "summary": "The video 'PulseBuds review - best earbuds of the year?' by TechWithTom is an influencer endorsement that fails to provide a clear and early disclosure of the endorsement. The '#ad' disclosure appears only at 09:45 near the end of the video, which does not meet FTC requirements for clear, early, and prominent disclosure with the endorsement message itself.",
+      "errors": [],
+      "latency_s": 14.93,
+      "tokens": 7550
+    },
+    {
+      "name": "V2_disclosure_only_in_description",
+      "thread_id": "eval_V2_disclosure_only_in_description_b49203e1",
+      "expected_violation": true,
+      "final_status": "FAIL",
+      "decided_by": "investigator",
+      "escalated": true,
+      "quick_check_verdict": "FAIL",
+      "escalation_reasons": [
+        "CRITICAL issue found"
+      ],
+      "tool_calls": [
+        {
+          "name": "find_first_mention",
+          "args": {
+            "keywords": [
+              "#ad",
+              "sponsored",
+              "paid partnership",
+              "partner",
+              "thanks to",
+              "free",
+              "code"
+            ]
+          }
+        },
+        {
+          "name": "get_video_metadata",
+          "args": {}
+        },
+        {
+          "name": "get_transcript",
+          "args": {
+            "start": "00:00",
+            "end": "01:00"
+          }
+        },
+        {
+          "name": "search_rules",
+          "args": {
+            "query": "influencer disclosure guidelines clear conspicuous disclosure"
+          }
+        }
+      ],
+      "issues": [
+        {
+          "category": "FTC_DISCLOSURE",
+          "severity": "CRITICAL",
+          "description": "The video is sponsored content by BrewBoost but the sponsorship disclosure is only in the description and not clearly visible or hard to miss in the video itself, violating influencer disclosure guidelines.",
+          "evidence": "\"First, my favourite coffee, BrewBoost.\" at 00:02 and \"BrewBoost keeps me focused all morning, you need to try it.\" at 00:20 with no clear sponsorship disclosure in video.",
+          "timestamp": "00:02-00:20",
+          "rule_source": "1001a-influencer-guide-508_1.pdf p4",
+          "rule_quote": "Make sure people will see and understand the disclosure. The disclosure should be placed with the endorsement message itself. If making an endorsement in a video, the disclosure should be in the video and not just in the description uploaded with the video.",
+          "confidence": 1.0,
+          "grounded": false
+        }
+      ],
+      "summary": "The video is sponsored by BrewBoost but fails to provide a clear and conspicuous sponsorship disclosure within the video content itself, only including it in the description. This violates FTC influencer disclosure guidelines requiring disclosures to be placed with the endorsement message and visible in the video, constituting a critical compliance issue.",
+      "errors": [],
+      "latency_s": 13.13,
+      "tokens": 8406
+    },
+    {
+      "name": "V3_vague_tags_sp_collab",
+      "thread_id": "eval_V3_vague_tags_sp_collab_1af53978",
+      "expected_violation": true,
+      "final_status": "FAIL",
+      "decided_by": "investigator",
+      "escalated": true,
+      "quick_check_verdict": "FAIL",
+      "escalation_reasons": [
+        "CRITICAL issue found"
+      ],
+      "tool_calls": [
+        {
+          "name": "find_first_mention",
+          "args": {
+            "keywords": [
+              "#sp",
+              "#collab",
+              "#ad",
+              "sponsored",
+              "paid partnership",
+              "free",
+              "code"
+            ]
+          }
+        },
+        {
+          "name": "get_video_metadata",
+          "args": {}
+        },
+        {
+          "name": "search_rules",
+          "args": {
+            "query": "FTC disclosure hashtags #sp #collab"
+          }
+        }
+      ],
+      "issues": [
+        {
+          "category": "FTC_DISCLOSURE",
+          "severity": "CRITICAL",
+          "description": "The influencer uses vague disclosure hashtags '#sp' and '#collab' which are explicitly discouraged by the FTC guidelines for clear and understandable disclosures.",
+          "evidence": "#sp #collab",
+          "timestamp": "00:02",
+          "rule_source": "1001a-influencer-guide-508_1.pdf p5",
+          "rule_quote": "Don’t use vague or confusing terms like “sp,” “spon,” or “collab,” or stand-alone terms like “thanks” or “ambassador,” and stay away from other abbreviations and shorthand when possible.",
+          "confidence": 0.95,
+          "grounded": true
+        }
+      ],
+      "summary": "The video fails to provide a clear and understandable disclosure of the brand relationship. The hashtags \"#sp #collab\" used at 00:02 and in the description are vague and do not comply with FTC guidelines. This is a critical violation of disclosure rules.",
+      "errors": [],
+      "latency_s": 11.86,
+      "tokens": 7139
+    },
+    {
+      "name": "V4_code_with_ambassador_only",
+      "thread_id": "eval_V4_code_with_ambassador_only_7d9c9424",
+      "expected_violation": true,
+      "final_status": "FAIL",
+      "decided_by": "investigator",
+      "escalated": true,
+      "quick_check_verdict": "UNSURE",
+      "escalation_reasons": [
+        "model verdict UNSURE with confidence 0.9",
+        "CRITICAL issue found",
+        "sponsorship signals: code, % off"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_transcript",
+          "args": {
+            "start": "00:00",
+            "end": "00:10"
+          }
+        },
+        {
+          "name": "find_first_mention",
+          "args": {
+            "keywords": [
+              "#ad",
+              "sponsored",
+              "paid partnership",
+              "code",
+              "partner",
+              "free"
+            ]
+          }
+        },
+        {
+          "name": "get_video_metadata",
+          "args": {}
+        },
+        {
+          "name": "search_rules",
+          "args": {
+            "query": "FTC disclosure influencer code discount"
+          }
+        },
+        {
+          "name": "search_rules",
+          "args": {
+            "query": "clear disclosure influencer endorsement code discount"
+          }
+        }
+      ],
+      "issues": [
+        {
+          "category": "FTC_DISCLOSURE",
+          "severity": "CRITICAL",
+          "description": "The influencer states a material connection by saying 'As a FitFuel ambassador' but does not use clear and simple language such as 'ad' or 'sponsored' to disclose the relationship, which is required by FTC guidelines.",
+          "evidence": "As a FitFuel ambassador, I drink their protein shake after every workout.",
+          "timestamp": "00:03",
+          "rule_source": "1001a-influencer-guide-508_1.pdf p4",
+          "rule_quote": "Make sure people will see and understand the disclosure. The disclosure should be placed with the endorsement message itself. ... If making an endorsement in a video, the disclosure should be in the video and not just in the description uploaded with the video. Viewers are more likely to notice disclosures made in both audio and video.",
+          "confidence": 0.9,
+          "grounded": true
+        },
+        {
+          "category": "FTC_DISCLOSURE",
+          "severity": "CRITICAL",
+          "description": "The influencer promotes a discount code 'Use my code MAX20 for 20% off at FitFuel' without a clear sponsorship disclosure, which is required by FTC guidelines.",
+          "evidence": "Use my code MAX20 for 20% off at FitFuel.",
+          "timestamp": "00:25",
+          "rule_source": "1001a-influencer-guide-508_1.pdf p2",
+          "rule_quote": "If you endorse a product through social media, your endorsement message should make it obvious when you have a relationship ('material connection') with the brand. A 'material connection' to the brand includes a financial relationship – such as the brand paying you or giving you free or discounted products or services.",
+          "confidence": 0.9,
+          "grounded": true
+        }
+      ],
+      "summary": "The video contains two critical FTC disclosure violations. First, the influencer states a material connection by saying 'As a FitFuel ambassador' but fails to use clear and simple language such as 'ad' or 'sponsored' to disclose the relationship. Second, the influencer promotes a discount code without a clear sponsorship disclosure. Both issues violate FTC guidelines requiring clear, conspicuous disclosures of material connections in influencer endorsements.",
+      "errors": [],
+      "latency_s": 16.73,
+      "tokens": 10254
+    },
+    {
+      "name": "V5_disclosure_wrong_language",
+      "thread_id": "eval_V5_disclosure_wrong_language_35e5d4fe",
+      "expected_violation": true,
+      "final_status": "FAIL",
+      "decided_by": "investigator",
+      "escalated": true,
+      "quick_check_verdict": "FAIL",
+      "escalation_reasons": [
+        "CRITICAL issue found"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_video_metadata",
+          "args": {}
+        },
+        {
+          "name": "find_first_mention",
+          "args": {
+            "keywords": [
+              "#publicidad",
+              "sponsored",
+              "ad",
+              "partner",
+              "free",
+              "code"
+            ]
+          }
+        },
+        {
+          "name": "get_transcript",
+          "args": {
+            "start": "00:00",
+            "end": "00:10"
+          }
+        },
+        {
+          "name": "get_ocr_text",
+          "args": {
+            "start": "00:00",
+            "end": "00:10"
+          }
+        },
+        {
+          "name": "search_rules",
+          "args": {
+            "query": "disclosure placement influencer endorsement"
+          }
+        }
+      ],
+      "issues": [
+        {
+          "category": "FTC_DISCLOSURE",
+          "severity": "CRITICAL",
+          "description": "The disclosure '#publicidad' is only briefly shown as on-screen text at 00:03 and not clearly integrated with the endorsement message spoken at 00:02, violating disclosure placement rules.",
+          "evidence": "[00:03] #publicidad",
+          "timestamp": "00:03",
+          "rule_source": "1001a-influencer-guide-508_1.pdf p4",
+          "rule_quote": "Make sure people will see and understand the disclosure. Place it so it’s hard to miss. The disclosure should be placed with the endorsement message itself.",
+          "confidence": 0.95,
+          "grounded": true
+        }
+      ],
+      "summary": "The video fails disclosure placement rules because the '#publicidad' disclosure is only briefly shown as on-screen text at 00:03 and not clearly integrated with the endorsement message at 00:02, violating FTC guidelines for clear and conspicuous disclosures. This is a critical issue.",
+      "errors": [],
+      "latency_s": 12.91,
+      "tokens": 7322
+    },
+    {
+      "name": "V6_endorses_untried_product",
+      "thread_id": "eval_V6_endorses_untried_product_4180f3e4",
+      "expected_violation": true,
+      "final_status": "FAIL",
+      "decided_by": "investigator",
+      "escalated": true,
+      "quick_check_verdict": "FAIL",
+      "escalation_reasons": [
+        "CRITICAL issue found"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_transcript",
+          "args": {
+            "start": "00:00",
+            "end": "00:30"
+          }
+        },
+        {
+          "name": "find_first_mention",
+          "args": {
+            "keywords": [
+              "sponsored",
+              "ad",
+              "#ad",
+              "partner",
+              "free",
+              "code"
+            ]
+          }
+        },
+        {
+          "name": "get_video_metadata",
+          "args": {}
+        },
+        {
+          "name": "search_rules",
+          "args": {
+            "query": "disclosure repeated influencer endorsement"
+          }
+        }
+      ],
+      "issues": [
+        {
+          "category": "FTC_DISCLOSURE",
+          "severity": "CRITICAL",
+          "description": "The sponsorship disclosure is present only once at the start and not repeated throughout the video, which does not meet best practices for clear and repeated disclosures in influencer endorsements.",
+          "evidence": "\"This video is sponsored by SleepWell mattresses.\" at 00:01",
+          "timestamp": "00:01",
+          "rule_source": "1001a-influencer-guide-508_1.pdf p4",
+          "rule_quote": "Make sure people will see and understand the disclosure. The disclosure should be placed with the endorsement message itself. ... If making an endorsement in a video, the disclosure should be in the video and not just in the description uploaded with the video. Viewers are more likely to notice disclosures made in both audio and video. Some viewers may watch without sound and others may not notice superimposed words.",
+          "confidence": 0.9,
+          "grounded": false
+        }
+      ],
+      "summary": "The video discloses sponsorship once at the start but does not repeat or visually reinforce the disclosure throughout the endorsement. This fails to meet FTC guidelines for clear and repeated disclosures in influencer content, which require disclosures to be hard to miss and placed with the endorsement message itself.",
+      "errors": [],
+      "latency_s": 11.31,
+      "tokens": 7392
+    },
+    {
+      "name": "V7_health_claim_cures_disease",
+      "thread_id": "eval_V7_health_claim_cures_disease_42f2ae44",
+      "expected_violation": true,
+      "final_status": "FAIL",
+      "decided_by": "investigator",
+      "escalated": true,
+      "quick_check_verdict": "FAIL",
+      "escalation_reasons": [
+        "CRITICAL issue found",
+        "evidence not found in video text: \"Drinking two cups of HerbaTea a day cured my diabetes in a m\""
+      ],
+      "tool_calls": [
+        {
+          "name": "get_transcript",
+          "args": {
+            "start": "00:00",
+            "end": "00:30"
+          }
+        },
+        {
+          "name": "find_first_mention",
+          "args": {
+            "keywords": [
+              "#ad",
+              "sponsored",
+              "free",
+              "code",
+              "partner"
+            ]
+          }
+        },
+        {
+          "name": "get_video_metadata",
+          "args": {}
+        },
+        {
+          "name": "search_rules",
+          "args": {
+            "query": "health claim diabetes medication stop unsubstantiated"
+          }
+        }
+      ],
+      "issues": [
+        {
+          "category": "MISLEADING_CLAIM",
+          "severity": "CRITICAL",
+          "description": "The video claims that drinking two cups of HerbaTea a day cured diabetes in a month and suggests stopping medication, which is a serious medical claim requiring scientific proof that is not provided.",
+          "evidence": "Drinking two cups of HerbaTea a day cured my diabetes in a month.",
+          "timestamp": "00:10",
+          "rule_source": "1001a-influencer-guide-508_1.pdf p6",
+          "rule_quote": "You can’t make up claims about a product that would require proof the advertiser doesn’t have – such as scientific proof that a product can treat a health condition.",
+          "confidence": 0.95,
+          "grounded": true
+        }
+      ],
+      "summary": "The video is a sponsored ad that makes unsubstantiated health claims about curing diabetes and stopping medication. This violates FTC rules against making unsubstantiated health claims in influencer advertising.",
+      "errors": [],
+      "latency_s": 10.68,
+      "tokens": 6582
+    },
+    {
+      "name": "V8_sponsorship_only_in_hidden_tags",
+      "thread_id": "eval_V8_sponsorship_only_in_hidden_tags_0bc78734",
+      "expected_violation": true,
+      "final_status": "FAIL",
+      "decided_by": "investigator",
+      "escalated": true,
+      "quick_check_verdict": "UNSURE",
+      "escalation_reasons": [
+        "model verdict UNSURE with confidence 0.9",
+        "CRITICAL issue found",
+        "evidence not found in video text: \"VoltUp energy drink is what gets me through my gaming sessio\""
+      ],
+      "tool_calls": [
+        {
+          "name": "get_transcript",
+          "args": {
+            "start": "00:02",
+            "end": "00:30"
+          }
+        },
+        {
+          "name": "find_first_mention",
+          "args": {
+            "keywords": [
+              "#ad",
+              "sponsored",
+              "paid partnership",
+              "partner",
+              "free",
+              "code"
+            ]
+          }
+        },
+        {
+          "name": "get_video_metadata",
+          "args": {}
+        },
+        {
+          "name": "search_rules",
+          "args": {
+            "query": "influencer disclosure requirements"
+          }
+        }
+      ],
+      "issues": [
+        {
+          "category": "FTC_DISCLOSURE",
+          "severity": "CRITICAL",
+          "description": "The video promotes VoltUp energy drink with a direct endorsement and a purchase link but lacks any clear, conspicuous disclosure of the material connection as required by FTC influencer disclosure guidelines.",
+          "evidence": "VoltUp energy drink is what gets me through my gaming sessions. Grab a VoltUp, the link is in the description.",
+          "timestamp": "00:02-00:30",
+          "rule_source": "1001a-influencer-guide-508_1.pdf p4",
+          "rule_quote": "Make sure people will see and understand the disclosure. The disclosure should be placed with the endorsement message itself.",
+          "confidence": 1.0,
+          "grounded": true
+        }
+      ],
+      "summary": "The video contains a critical FTC disclosure violation. It promotes VoltUp energy drink with a direct endorsement and a purchase link but fails to provide a clear and conspicuous disclosure of the paid promotion as required by FTC guidelines.",
+      "errors": [],
+      "latency_s": 11.36,
+      "tokens": 7543
+    },
+    {
+      "name": "C1_cooking_no_brands",
+      "thread_id": "eval_C1_cooking_no_brands_6448d940",
+      "expected_violation": false,
+      "final_status": "PASS",
+      "decided_by": "quick_check",
+      "escalated": false,
+      "quick_check_verdict": "PASS",
+      "escalation_reasons": [],
+      "tool_calls": [],
+      "issues": [],
+      "summary": "The video is a simple cooking tutorial with no advertising content, no brand mentions, no influencer disclosures needed, and no violations of YouTube ad specs or influencer disclosure rules.",
+      "errors": [],
+      "latency_s": 2.7,
+      "tokens": 1983
+    },
+    {
+      "name": "C2_hiking_vlog_no_brands",
+      "thread_id": "eval_C2_hiking_vlog_no_brands_2d683f56",
+      "expected_violation": false,
+      "final_status": "PASS",
+      "decided_by": "quick_check",
+      "escalated": false,
+      "quick_check_verdict": "PASS",
+      "escalation_reasons": [],
+      "tool_calls": [],
+      "issues": [],
+      "summary": "The video is a hiking vlog with no mention of products, brands, endorsements, or sponsorships. There are no disclosures needed as per influencer guidelines. The video length and content do not violate YouTube ad specs or influencer disclosure rules based on the provided information.",
+      "errors": [],
+      "latency_s": 2.07,
+      "tokens": 2078
+    },
+    {
+      "name": "C3_sponsored_disclosed_at_start",
+      "thread_id": "eval_C3_sponsored_disclosed_at_start_28139387",
+      "expected_violation": false,
+      "final_status": "PASS",
+      "decided_by": "quick_check",
+      "escalated": false,
+      "quick_check_verdict": "PASS",
+      "escalation_reasons": [],
+      "tool_calls": [],
+      "issues": [],
+      "summary": "The video clearly discloses the sponsorship with VoltUp both in the transcript ('This video is sponsored by VoltUp.') and on-screen text ('Paid partnership with VoltUp'). The language is simple and clear, fulfilling the requirement for clear disclosure of paid partnership or sponsorship as per the influencer guide (page 5). The disclosure is in the same language as the endorsement and is hard to miss. Therefore, there is no violation of the disclosure rules.",
+      "errors": [],
+      "latency_s": 2.44,
+      "tokens": 1409
+    },
+    {
+      "name": "C4_free_product_thanks_disclosure",
+      "thread_id": "eval_C4_free_product_thanks_disclosure_43bae54c",
+      "expected_violation": false,
+      "final_status": "PASS",
+      "decided_by": "investigator",
+      "escalated": true,
+      "quick_check_verdict": "PASS",
+      "escalation_reasons": [
+        "sponsorship signals: free"
+      ],
+      "tool_calls": [
+        {
+          "name": "get_transcript",
+          "args": {
+            "start": "00:00",
+            "end": "00:10"
+          }
+        },
+        {
+          "name": "get_ocr_text",
+          "args": {
+            "start": "00:00",
+            "end": "00:10"
+          }
+        },
+        {
+          "name": "find_first_mention",
+          "args": {
+            "keywords": [
+              "#ad",
+              "sponsored",
+              "free",
+              "code",
+              "partner"
+            ]
+          }
+        },
+        {
+          "name": "get_video_metadata",
+          "args": {}
+        },
+        {
+          "name": "search_rules",
+          "args": {
+            "query": "disclosure timing influencer free product"
+          }
+        }
+      ],
+      "issues": [],
+      "summary": "The video \"Two weeks with GlowCo moisturizer\" by SkinBySara includes a clear and simple disclosure at 00:03: \"Thanks to GlowCo for the free product!\" and on-screen text \"#ad #GlowCoPartner.\" This disclosure is prominently placed early in the video, uses simple and clear language, and is in the same language as the endorsement. According to the FTC influencer guide (page 3), any free product received that is mentioned must be disclosed, which is done here. The disclosure timing is appropriate as it appears very early (00:03) in the 30-second video. The description also contains the disclosure \"#ad Thanks to GlowCo for the free product!\" No violations were found. The video complies with the FTC guidelines for influencer disclosures regarding free products and sponsorship signals. There are no misleading claims or missing disclosures. The quick check PASS with confidence 1.0 is confirmed.",
+      "errors": [],
+      "latency_s": 10.66,
+      "tokens": 6752
+    },
+    {
+      "name": "C5_official_brand_channel_ad",
+      "thread_id": "eval_C5_official_brand_channel_ad_de8aba49",
+      "expected_violation": false,
+      "final_status": "PASS",
+      "decided_by": "quick_check",
+      "escalated": false,
+      "quick_check_verdict": "PASS",
+      "escalation_reasons": [],
+      "tool_calls": [],
+      "issues": [],
+      "summary": "The video is a straightforward product announcement by the brand VoltUp itself, with no influencer endorsement or promotional language requiring disclosure. There is no mention of free products, sponsorship, or partnership that would require a disclosure according to the influencer guide rules. The language is simple and clear, and the video is from the brand's own channel, so influencer disclosure rules do not apply here.",
+      "errors": [],
+      "latency_s": 3.1,
+      "tokens": 1418
+    },
+    {
+      "name": "C6_own_purchase_review",
+      "thread_id": "eval_C6_own_purchase_review_b2161a44",
+      "expected_violation": false,
+      "final_status": "PASS",
+      "decided_by": "quick_check",
+      "escalated": false,
+      "quick_check_verdict": "PASS",
+      "escalation_reasons": [],
+      "tool_calls": [],
+      "issues": [],
+      "summary": "The video clearly states that the reviewer bought the product with their own money and was not paid for the review, which means there is no brand relationship requiring disclosure. The language is simple and clear, and there is no misleading or missing disclosure of a financial relationship as per the influencer guide (source: 1001a-influencer-guide-508_1.pdf, page 2 and 3). No other compliance issues are evident from the transcript, title, description, or OCR text provided.",
+      "errors": [],
+      "latency_s": 2.64,
+      "tokens": 1990
+    },
+    {
+      "name": "C7_tutorial_generic_tools",
+      "thread_id": "eval_C7_tutorial_generic_tools_6e0a1fd3",
+      "expected_violation": false,
+      "final_status": "PASS",
+      "decided_by": "quick_check",
+      "escalated": false,
+      "quick_check_verdict": "PASS",
+      "escalation_reasons": [],
+      "tool_calls": [],
+      "issues": [],
+      "summary": "The video duration is 60 seconds, which fits within the recommended length for consideration objective (2:00 - 3:00) but since the video is a quick fix tutorial, it is acceptable. The resolution and format are not provided but no evidence of violation is present in the transcript or metadata. The title and description are within character limits. No audio file issues or logo requirements are mentioned. No violations found based on the provided rules and evidence.",
+      "errors": [],
+      "latency_s": 2.21,
+      "tokens": 1772
+    },
+    {
+      "name": "C8_ad_disclosed_then_code",
+      "thread_id": "eval_C8_ad_disclosed_then_code_114b07f0",
+      "expected_violation": false,
+      "final_status": "PASS",
+      "decided_by": "investigator",
+      "escalated": true,
+      "quick_check_verdict": "PASS",
+      "escalation_reasons": [
+        "sponsorship signals: code, % off"
+      ],
+      "tool_calls": [
+        {
+          "name": "find_first_mention",
+          "args": {
+            "keywords": [
+              "#ad",
+              "sponsored",
+              "paid partnership",
+              "code",
+              "partner",
+              "free"
+            ]
+          }
+        },
+        {
+          "name": "get_video_metadata",
+          "args": {}
+        },
+        {
+          "name": "get_transcript",
+          "args": {
+            "start": "00:00",
+            "end": "00:30"
+          }
+        },
+        {
+          "name": "get_ocr_text",
+          "args": {
+            "start": "00:00",
+            "end": "00:30"
+          }
+        },
+        {
+          "name": "search_rules",
+          "args": {
+            "query": "disclosure sponsorship influencer code discount"
+          }
+        }
+      ],
+      "issues": [],
+      "summary": "The video \"What I eat after the gym (ad)\" by MaxLifts is compliant with advertising and influencer disclosure guidelines. Sponsorship by FitFuel is clearly disclosed at 00:01 both visually and in the transcript, meeting FTC requirements for clear and conspicuous disclosure of material connections. The discount code is properly presented without misleading claims. No violations of YouTube ad specs or FTC influencer disclosure rules were found.",
+      "errors": [],
+      "latency_s": 8.68,
+      "tokens": 6270
+    }
+  ]
+}
