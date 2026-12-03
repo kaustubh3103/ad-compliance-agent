@@ -3,7 +3,7 @@
 An AI agent that checks YouTube ads and influencer videos for hidden sponsorships and misleading
 claims – and shows the exact proof.
 
-![Ad Compliance Agent UI](docs/images/ui.png)
+![Architecture](docs/images/architecture.png)
 
 ## The problem
 
@@ -18,8 +18,6 @@ video by hand is slow and expensive.
 - **Shows the proof:** the exact quote, the time in the video, and the rule it breaks.
 
 ## How it works
-
-![Architecture](docs/images/architecture.png)
 
 1. **Quick check** – a fast, cheap AI check for every video.
 2. **Investigator agent** – only for suspicious videos; it uses tools to look up the transcript,
@@ -39,6 +37,9 @@ Progress is saved after every step, so a crash never repeats work.
 Test videos are synthetic examples written for this project.
 
 ## See it in action
+
+**Paste a YouTube link, or try a sample without uploading a video**
+![Ad Compliance Agent UI](docs/images/ui.png)
 
 **Real video audit: the agent checked the channel and correctly passed an official brand ad.**
 ![Report of a real video audit](docs/images/ui_report.png)
