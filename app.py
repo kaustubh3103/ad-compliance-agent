@@ -1,5 +1,5 @@
 """
-Brand Guardian UI (Streamlit). Calls the LangGraph graph directly, no API in between.
+Ad Compliance Agent UI (Streamlit). Calls the LangGraph graph directly, no API in between.
 
 Run:
     uv run streamlit run app.py
@@ -13,7 +13,7 @@ import uuid
 
 import streamlit as st
 
-st.set_page_config(page_title="Brand Guardian", layout="centered", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Ad Compliance Agent", layout="centered", initial_sidebar_state="expanded")
 
 # Graph (with SQLite checkpointer) and run config, shared with main.py.
 # Python caches imports, so the graph and Azure clients are created only once.
@@ -31,6 +31,10 @@ st.markdown("""
   /* rounded chat-like input bar */
   [data-testid="stForm"] { border: 1px solid #3A3A3A; border-radius: 16px; background: #2F2F2F; padding: 0.6rem 0.8rem; }
   [data-testid="stForm"] input { background: transparent !important; }
+  /* primary (white) buttons need dark text, otherwise "Audit" is white on white */
+  [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"],
+  [data-testid="stBaseButton-primary"] *, [data-testid="stBaseButton-primaryFormSubmit"] *,
+  button[kind="primary"], button[kind="primaryFormSubmit"] { color: #212121 !important; }
   .muted { color: #B4B4B4; }
   .hero { text-align: center; margin: 18vh 0 1.5rem 0; }
   .hero h1 { font-weight: 600; font-size: 2rem; margin-bottom: 0.3rem; }
@@ -160,7 +164,7 @@ def render_sidebar():
 
 # ---------- main area ----------
 def render_empty_state():
-    st.markdown("<div class='hero'><h1>Brand Guardian</h1>"
+    st.markdown("<div class='hero'><h1>Ad Compliance Agent</h1>"
                 "<div class='muted'>Audit a YouTube video for ad-disclosure compliance</div></div>",
                 unsafe_allow_html=True)
 

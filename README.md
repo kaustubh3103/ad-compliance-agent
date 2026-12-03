@@ -1,9 +1,9 @@
-# Brand Guardian
+# Ad Compliance Agent
 
 An AI agent that checks YouTube ads and influencer videos for hidden sponsorships and misleading
 claims – and shows the exact proof.
 
-![Brand Guardian UI](docs/images/ui.png)
+![Ad Compliance Agent UI](docs/images/ui.png)
 
 ## The problem
 
@@ -40,6 +40,9 @@ Test videos are synthetic examples written for this project.
 
 ## See it in action
 
+**Real video audit: the agent checked the channel and correctly passed an official brand ad.**
+![Report of a real video audit](docs/images/ui_report.png)
+
 **The agent investigating step by step**
 ![Agent trace](docs/images/trace_agent.png)
 
@@ -72,7 +75,7 @@ uv run python main.py                               # CLI (add --resume <thread_
 ```json
 {
   "mcpServers": {
-    "brand-guardian": {
+    "ad-compliance-agent": {
       "command": "uv",
       "args": ["--directory", "D:\\ComplianceQAPipeline", "run", "python", "mcp_server.py"]
     }

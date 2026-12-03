@@ -1,5 +1,5 @@
 """
-MCP server for Brand Guardian: lets MCP clients (Claude Desktop, Cursor, MCP Inspector)
+MCP server for Ad Compliance Agent: lets MCP clients (Claude Desktop, Cursor, MCP Inspector)
 start compliance audits and read their results.
 
 Run (stdio transport, started by the MCP client itself):
@@ -19,7 +19,7 @@ from mcp.server.mcpserver import MCPServer
 from main import make_config, app
 from backend.src.graph.tools import search_rules
 
-mcp = MCPServer("brand-guardian")
+mcp = MCPServer("ad-compliance-agent")
 
 # Audits started by THIS server process: thread_id -> background thread / crash message.
 running_audits: dict = {}

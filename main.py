@@ -161,7 +161,7 @@ def resume_audit(thread_id: str):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Brand Guardian video compliance audit")
+    parser = argparse.ArgumentParser(description="Ad Compliance Agent: video compliance audit")
     parser.add_argument("--resume", metavar="THREAD_ID", help="continue a stopped audit")
     args = parser.parse_args()
 
