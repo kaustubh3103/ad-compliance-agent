@@ -1,0 +1,22 @@
+# Minimal dark theme (ChatGPT-like colors). Used by: uv run streamlit run app.py
+
+[theme]
+base = "dark"
+primaryColor = "#ECECEC"              # white primary button
+backgroundColor = "#212121"           # main background
+secondaryBackgroundColor = "#2F2F2F"  # cards, inputs
+textColor = "#ECECEC"
+borderColor = "#3A3A3A"
+baseRadius = "12px"
+font = "sans-serif"
+
+[theme.sidebar]
+backgroundColor = "#171717"
+secondaryBackgroundColor = "#2F2F2F"
+
+[client]
+toolbarMode = "minimal"               # no developer menu
+showSidebarNavigation = false
+
+[browser]
+gatherUsageStats = false

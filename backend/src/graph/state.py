@@ -64,6 +64,9 @@ class VideoAuditState(TypedDict):
     # Used by evals to compare the three designs.
     mode: Literal["cascade", "single", "agent"]
     eval_mode: bool                 # input: True = never pause for human review (evals/tests)
+    # input (optional): review threshold for THIS audit, e.g. 1.01 to force a review in a demo.
+    # Saved in the checkpoint, so a resumed review uses the same threshold.
+    review_confidence: float
     quick_check: Dict[str, Any]     # QuickCheckResult.model_dump() + "escalation_reasons" + "escalated"
     decided_by: Literal["quick_check", "investigator", "human"]
 

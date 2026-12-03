@@ -16,3 +16,5 @@ wheels/
 # Downloaded videos and LangGraph checkpoint database
 *.mp4
 checkpoints.db
+# SQLite side files (write-ahead log + shared memory) hold checkpoint data too
+checkpoints.db-*

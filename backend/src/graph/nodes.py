@@ -111,10 +111,10 @@ def decide_status(issues: List[ComplianceIssue]) -> str:
     return "PASS"
 
 
-def is_uncertain(issue: dict) -> bool:
+def is_uncertain(issue: dict, review_confidence: float = REVIEW_CONFIDENCE) -> bool:
     """An issue a human should confirm: low confidence, or a CRITICAL one that is not very sure."""
     confidence = issue.get("confidence", 0)
-    return confidence < REVIEW_CONFIDENCE or (
+    return confidence < review_confidence or (
         issue.get("severity") == "CRITICAL" and confidence < REVIEW_CRITICAL_CONFIDENCE
     )
 
@@ -437,7 +437,8 @@ def write_report_node(state: VideoAuditState) -> Dict[str, Any]:
 
         # Uncertain findings go to a human (unless this is an eval run). NEEDS_REVIEW makes a
         # paused audit visibly unfinished; human_review_node sets the real status afterwards.
-        if not state.get("eval_mode") and any(is_uncertain(i) for i in issues):
+        threshold = state.get("review_confidence") or REVIEW_CONFIDENCE  # per-audit override
+        if not state.get("eval_mode") and any(is_uncertain(i, threshold) for i in issues):
             status = "NEEDS_REVIEW"
         else:
             status = decide_status(result.issues)
@@ -465,7 +466,9 @@ def human_review_node(state: VideoAuditState) -> Dict[str, Any]:
     top and interrupt() now returns value. So nothing before interrupt() may have side effects.
     """
     issues = state.get("compliance_results", [])
-    uncertain = [{"index": n, **issue} for n, issue in enumerate(issues) if is_uncertain(issue)]
+    # Same threshold as write_report used (saved in state), so the list is identical on resume.
+    threshold = state.get("review_confidence") or REVIEW_CONFIDENCE
+    uncertain = [{"index": n, **issue} for n, issue in enumerate(issues) if is_uncertain(issue, threshold)]
 
     # The human answers with the list of approved indexes, e.g. [0, 2].
     approved = interrupt({"uncertain_issues": uncertain})

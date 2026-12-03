@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1130" viewBox="0 0 1600 1130" font-family="Comic Relief">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#222" stroke-width="1.6"/></marker></defs>
+<rect width="1600" height="1130" fill="#ffffff"/>
+<text x="800.0" y="52" text-anchor="middle" font-size="34" fill="#1f6fd1" font-weight="bold">Brand Guardian: Agentic Video Compliance Engine (LangGraph)</text>
+<text x="800.0" y="82" text-anchor="middle" font-size="17" fill="#555">Cascade: Level 1 quick check  →  Level 2 tool-calling agent  →  Level 3 human review</text>
+<rect x="40" y="110" width="300" height="560" rx="20" fill="none" stroke="#666" stroke-width="1.6" stroke-dasharray="8,7"/>
+<text x="190.0" y="152" text-anchor="middle" font-size="27" fill="#2e9e44" font-weight="bold">Entry Points</text>
+<rect x="70" y="190" width="240" height="72" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="190.0" y="220.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">main.py (CLI)</text>
+<text x="190.0" y="244.0" text-anchor="middle" font-size="15" fill="#555">audit + --resume</text>
+<path d="M310 226 H350" fill="none" stroke="#222" stroke-width="1.8"/>
+<rect x="70" y="290" width="240" height="72" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="190.0" y="320.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">Streamlit UI</text>
+<text x="190.0" y="344.0" text-anchor="middle" font-size="15" fill="#555">progress, review, history</text>
+<path d="M310 326 H350" fill="none" stroke="#222" stroke-width="1.8"/>
+<rect x="70" y="390" width="240" height="72" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="190.0" y="420.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">MCP Server</text>
+<text x="190.0" y="444.0" text-anchor="middle" font-size="15" fill="#555">Claude Desktop / Cursor</text>
+<path d="M310 426 H350" fill="none" stroke="#222" stroke-width="1.8"/>
+<rect x="70" y="490" width="240" height="72" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="190.0" y="520.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">FastAPI</text>
+<text x="190.0" y="544.0" text-anchor="middle" font-size="15" fill="#555">server.py</text>
+<path d="M310 526 H350" fill="none" stroke="#222" stroke-width="1.8"/>
+<path d="M350 213 H418" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<path d="M350 213 V526" fill="none" stroke="#222" stroke-width="1.8"/>
+<rect x="380" y="110" width="700" height="800" rx="20" fill="none" stroke="#666" stroke-width="1.6" stroke-dasharray="8,7"/>
+<text x="730.0" y="152" text-anchor="middle" font-size="27" fill="#2e9e44" font-weight="bold">Orchestration: LangGraph StateGraph</text>
+<rect x="420" y="180" width="300" height="64" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="570.0" y="206.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">upload_video</text>
+<text x="570.0" y="230.0" text-anchor="middle" font-size="15" fill="#555">yt-dlp → Video Indexer</text>
+<rect x="420" y="270" width="300" height="64" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="570.0" y="296.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">extract_insights</text>
+<text x="570.0" y="320.0" text-anchor="middle" font-size="15" fill="#555">timestamped transcript + OCR</text>
+<rect x="420" y="360" width="300" height="64" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="570.0" y="386.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">quick_check  (Level 1)</text>
+<text x="570.0" y="410.0" text-anchor="middle" font-size="15" fill="#555">strict Pydantic structured output</text>
+<rect x="420" y="468" width="300" height="64" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="570.0" y="494.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">start_investigation</text>
+<text x="570.0" y="518.0" text-anchor="middle" font-size="15" fill="#555">quick check reasons → agent</text>
+<rect x="420" y="558" width="300" height="64" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="570.0" y="584.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">investigator  (Level 2)</text>
+<text x="570.0" y="608.0" text-anchor="middle" font-size="15" fill="#555">GPT-4.1-mini + bind_tools</text>
+<rect x="420" y="648" width="300" height="64" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="570.0" y="674.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">write_report</text>
+<text x="570.0" y="698.0" text-anchor="middle" font-size="15" fill="#555">AuditResult · PASS/FAIL in Python</text>
+<rect x="420" y="738" width="300" height="64" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="570.0" y="764.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">human_review  (Level 3)</text>
+<text x="570.0" y="788.0" text-anchor="middle" font-size="15" fill="#555">interrupt() / Command(resume)</text>
+<path d="M570 244 V268" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<path d="M570 334 V358" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<path d="M570 424 V466" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<path d="M570 532 V556" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<path d="M570 622 V646" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<path d="M570 712 V736" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<text x="582" y="452" text-anchor="start" font-size="15" fill="#2e9e44">escalate</text>
+<text x="756" y="414" text-anchor="start" font-size="15" fill="#555">confident PASS → END</text>
+<text x="582" y="728" text-anchor="start" font-size="15" fill="#2e9e44">uncertain issues</text>
+<rect x="770" y="500" width="280" height="230" rx="12" fill="#fff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="910" y="532" text-anchor="middle" font-size="19" fill="#d6342c">ToolNode: 6 tools</text>
+<text x="910" y="562" text-anchor="middle" font-size="16" fill="#444">search_rules  (RAG)</text>
+<text x="910" y="589" text-anchor="middle" font-size="16" fill="#444">get_transcript (mm:ss)</text>
+<text x="910" y="616" text-anchor="middle" font-size="16" fill="#444">get_ocr_text (mm:ss)</text>
+<text x="910" y="643" text-anchor="middle" font-size="16" fill="#444">find_first_mention</text>
+<text x="910" y="670" text-anchor="middle" font-size="16" fill="#444">get_video_metadata</text>
+<text x="910" y="697" text-anchor="middle" font-size="16" fill="#444">web_search (DuckDuckGo)</text>
+<path d="M720 582 H768" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<path d="M770 606 H722" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<rect x="420" y="830" width="630" height="60" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="735.0" y="854.0" text-anchor="middle" font-size="19" fill="#7a3fc4" font-weight="bold">SQLite Checkpointer</text>
+<text x="735.0" y="878.0" text-anchor="middle" font-size="15" fill="#555">state saved after every node · crash-safe resume · audit history</text>
+<rect x="1120" y="110" width="440" height="560" rx="20" fill="none" stroke="#666" stroke-width="1.6" stroke-dasharray="8,7"/>
+<text x="1340.0" y="152" text-anchor="middle" font-size="27" fill="#2e9e44" font-weight="bold">Azure Managed Services</text>
+<rect x="1160" y="180" width="360" height="72" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="1340.0" y="210.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">Azure Video Indexer</text>
+<text x="1340.0" y="234.0" text-anchor="middle" font-size="15" fill="#555">speech-to-text + OCR</text>
+<rect x="1160" y="290" width="360" height="72" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="1340.0" y="320.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">Azure AI Search</text>
+<text x="1340.0" y="344.0" text-anchor="middle" font-size="15" fill="#555">vector DB: FTC rulebook chunks</text>
+<rect x="1160" y="400" width="360" height="72" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="1340.0" y="430.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">Azure OpenAI</text>
+<text x="1340.0" y="454.0" text-anchor="middle" font-size="15" fill="#555">GPT-4.1-mini + text-embedding-3-small</text>
+<rect x="1160" y="540" width="360" height="72" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="1340.0" y="570.0" text-anchor="middle" font-size="19" fill="#555" font-weight="bold">index_documents.py</text>
+<text x="1340.0" y="594.0" text-anchor="middle" font-size="15" fill="#555">PDF → chunks → embeddings (offline)</text>
+<path d="M1520 576 H1542 V326 H1524" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<text x="1530" y="512" text-anchor="end" font-size="15" fill="#2e9e44">embed + index</text>
+<path d="M720 202 H1158" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<text x="940" y="194" text-anchor="middle" font-size="15" fill="#2e9e44">upload video</text>
+<path d="M1160 236 H1100 V292 H722" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<text x="910" y="286" text-anchor="middle" font-size="15" fill="#2e9e44">insights</text>
+<path d="M720 380 H1112 V318 H1158" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<text x="990" y="372" text-anchor="middle" font-size="15" fill="#2e9e44">rules query</text>
+<path d="M1050 520 H1092 V338 H1158" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<path d="M745 600 V445 H1158" fill="none" stroke="#222" stroke-width="1.8" stroke-dasharray="6,5" marker-end="url(#arr)"/>
+<text x="990" y="438" text-anchor="middle" font-size="15" fill="#2e9e44">LLM calls</text>
+<rect x="40" y="940" width="1520" height="170" rx="20" fill="none" stroke="#666" stroke-width="1.6" stroke-dasharray="8,7"/>
+<text x="800" y="982" text-anchor="middle" font-size="27" fill="#2e9e44" font-weight="bold">External Sources + Observability</text>
+<rect x="70" y="1012" width="260" height="72" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="200.0" y="1042.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">YouTube</text>
+<text x="200.0" y="1066.0" text-anchor="middle" font-size="15" fill="#555">video source</text>
+<rect x="375" y="1012" width="260" height="72" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="505.0" y="1042.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">DuckDuckGo</text>
+<text x="505.0" y="1066.0" text-anchor="middle" font-size="15" fill="#555">web_search tool</text>
+<rect x="680" y="1012" width="260" height="72" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="810.0" y="1042.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">LangSmith</text>
+<text x="810.0" y="1066.0" text-anchor="middle" font-size="15" fill="#555">tracing + eval runs</text>
+<rect x="985" y="1012" width="260" height="72" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="1115.0" y="1042.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">App Insights</text>
+<text x="1115.0" y="1066.0" text-anchor="middle" font-size="15" fill="#555">API telemetry</text>
+<rect x="1290" y="1012" width="260" height="72" rx="12" fill="#ffffff" stroke="#444" stroke-width="1.6" stroke-dasharray="7,6"/>
+<text x="1420.0" y="1042.0" text-anchor="middle" font-size="19" fill="#d6342c" font-weight="bold">Eval set</text>
+<text x="1420.0" y="1066.0" text-anchor="middle" font-size="15" fill="#555">16 labeled cases · F1 0.93-1.0</text>
+<path d="M200 1012 V925 H366 V230 H418" fill="none" stroke="#222" stroke-width="1.8" marker-end="url(#arr)"/>
+<path d="M1060 912 V996 H810 V1010" fill="none" stroke="#222" stroke-width="1.8" stroke-dasharray="6,5" marker-end="url(#arr)"/>
+<text x="1072" y="960" text-anchor="start" font-size="15" fill="#2e9e44">traces</text>
+</svg>
